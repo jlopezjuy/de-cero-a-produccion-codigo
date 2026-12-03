@@ -30,7 +30,8 @@
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
         <start-class>com.example.dentalturnos.DentalturnosApp</start-class>
-        <argLine>-Xmx1G</argLine>
+        <!-- UTC keeps time-of-day columns (availability slots) from shifting with the machine zone; see StoredTimeOfDayIT. -->
+        <argLine>-Xmx1G -Duser.timezone=UTC</argLine>
         <m2e.apt.activation>jdt_apt</m2e.apt.activation>
         <run.addResources>false</run.addResources>
         <spring-boot.version>${project.parent.version}</spring-boot.version>

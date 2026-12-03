@@ -8,6 +8,7 @@ import java.net.UnknownHostException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.TimeZone;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,6 +66,8 @@ public class DentalturnosApp {
      * @param args the command line arguments.
      */
     public static void main(String[] args) {
+        // Time-of-day columns have no zone: run in UTC so they are stored and read exactly as typed (see StoredTimeOfDayIT).
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         var app = new SpringApplication(DentalturnosApp.class);
         DefaultProfileUtil.addDefaultProfile(app);
         Environment env = app.run(args).getEnvironment();

@@ -25,5 +25,5 @@ JDL describes structure: entities, field types, simple validations, uniqueness, 
 | RF5 Patients cancel at least 24 h ahead | Not expressible (depends on the current time and on who is calling) | Service, chapter 5 (needs roles) |
 | RF6 Valid status transitions | Only the enum values | `AppointmentStatusTransitions`, chapter 4 |
 | Patients only see their own appointments | Not expressible (depends on the caller) | `/api/me/appointments`, chapter 5 |
-| RF7 Reschedule = cancel + create in one transaction | Not expressible | Spec-driven feature, chapter 9 |
+| RF7 Reschedule = cancel + create in one transaction | Not expressible | `AppointmentReschedulingService`, chapter 9 (`specs/001-reschedule-appointment`; `AppointmentReschedulingIT`, `AppointmentReschedulingConcurrencyIT`) |
 | Fields that are never `TextBlob` | — | On PostgreSQL `TextBlob` stores a large-object id in a `text` column; use `String` with `maxlength` |

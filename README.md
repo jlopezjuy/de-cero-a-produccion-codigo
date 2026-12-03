@@ -36,6 +36,7 @@ Companion code for the book *De cero a producción*. Each chapter ends at a Git 
 | `cap06-web` | 6. Angular: agenda diaria, pacientes y disponibilidad contra la API real |
 | `cap07-mobile` | 7. Flutter: login, mis turnos, reservar y cancelar contra la API real; el backend valida que la reserva sea un horario ofrecido |
 | `cap08-ia` | 8. IA: la misma tarea con el generador (`--force` rompe el proyecto) y con un agente con `AGENTS.md` y test primero (`practice/cap08/`); los consultorios ganan una `address` opcional |
+| `cap09-sdd` | 9. SDD con Spec Kit 1.4.7: constitución, spec, plan y tareas de `specs/001-reschedule-appointment`, y la implementación que los sigue (`POST /api/appointments/{id}/reschedule`) |
 
 ## Tests
 
@@ -53,7 +54,7 @@ scripts/test/cap03.test.sh       # a few minutes, needs Docker (Testcontainers)
 
 | Role | Can use |
 |---|---|
-| `ROLE_ADMIN` | the management API: patients, dentists, specialties, offices, availability slots, appointments, and `POST /api/appointments/{id}/cancel` (any time, reason required) |
+| `ROLE_ADMIN` | the management API: patients, dentists, specialties, offices, availability slots, appointments, `POST /api/appointments/{id}/cancel` (any time, reason required) and `POST /api/appointments/{id}/reschedule` (cancels the original and creates the new one in a single transaction; `specs/001-reschedule-appointment`) |
 | `ROLE_PATIENT` | only `/api/me/**`: list, read, book and cancel their own appointments (cancel needs 24 h notice) |
 | `ROLE_USER` | nothing useful: self-registered accounts cannot reach clinic data |
 

@@ -1,0 +1,11 @@
+Quickstart run against the real API (dev profile, dev database with generated data), as administrator.
+Appointment ids 3 and 5 were BOOKED, with dentists 3 and 5.
+
+1. POST /api/appointments/3/reschedule  {2030-01-02T14:00Z..14:30Z, reason "Patient asked"}
+   -> HTTP 201, new id 1501, status BOOKED, startAt 2030-01-02T14:00:00Z, response carries patient, dentist and office names
+   GET /api/appointments/3 -> CANCELLED, cancelReason "Patient asked"
+2. POST /api/appointments/5/reschedule  {14:10Z..14:40Z, dentistId 3 (who holds 14:00-14:30)}
+   -> HTTP 409
+   GET /api/appointments/5 -> still BOOKED
+3. Patient account against the endpoint: not run here (the demo patient variables were not available in the shell);
+   covered by AccessRulesIT.reschedulingIsForAdministratorsEvenWithAnInvalidBody (403 patient and plain user, 401 anonymous).

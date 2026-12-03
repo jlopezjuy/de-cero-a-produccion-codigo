@@ -1,0 +1,6 @@
+   4            Status = 404
+   1 [ERROR]   AppointmentReschedulingIT.aBookedAppointmentMovesToTheNewTime:80 Status expected:<201> but was:<404>
+   1 [ERROR]   AppointmentReschedulingIT.aConfirmedAppointmentCanBeMovedToo:99 Status expected:<201> but was:<404>
+   1 [ERROR]   AppointmentReschedulingIT.anAppointmentCanMoveOntoTimeItHeldItself:109 Status expected:<201> but was:<404>
+   1 [ERROR]   AppointmentReschedulingIT.theVisitReasonAndTheNamesTravelToTheNewAppointment:120 Status expected:<201> but was:<404>
+   1 [ERROR] Tests run: 4, Failures: 4, Errors: 0, Skipped: 0

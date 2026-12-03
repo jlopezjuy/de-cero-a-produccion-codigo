@@ -31,6 +31,7 @@ Companion code for the book *De cero a producción*. Each chapter ends at a Git 
 | `cap01-entorno` | 1. Preparar el entorno |
 | `cap02-cli` | 2. Trabajar inteligentemente con CLI |
 | `cap03-modelo` | 3. De la idea al modelo de datos |
+| `cap04-backend` | 4. JHipster y Spring Boot (solo backend): sin turnos superpuestos y transiciones de estado |
 
 ## Tests
 
@@ -38,6 +39,11 @@ Companion code for the book *De cero a producción*. Each chapter ends at a Git 
 scripts/test/check-env.test.sh   # seconds, no Docker needed
 scripts/test/cap02.test.sh       # about a minute, needs Docker and port 8080 free
 scripts/test/cap03.test.sh       # a few minutes, needs Docker (Testcontainers)
+(cd dentalturnos/backend && ./mvnw verify)   # chapter 4 rules: about 2 minutes, needs Docker
 ```
+
+## Known issue: paths with spaces
+
+`./mvnw verify` fails with a bare `IllegalArgumentException` in `modernizer-maven-plugin` when the project path contains a space (verified with 3.5.0, the version JHipster 9.4.0 configures). `scripts/check-env.sh` reports it. Clone the repository to a path without spaces.
 
 Secrets are never committed: only `.env.example` files are versioned.

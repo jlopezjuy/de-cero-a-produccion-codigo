@@ -48,6 +48,14 @@ check_min() {
   fi
 }
 
+# Verified with modernizer-maven-plugin 3.5.0 (the version JHipster 9.4.0 configures): `./mvnw verify` fails with a bare
+# IllegalArgumentException when the project path contains a space.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+case "$root" in
+  *" "*) report FAIL "Project path" "$root contains spaces (Maven's modernizer plugin fails on them; move the repository)" ;;
+  *) report OK "Project path" "no spaces" ;;
+esac
+
 check_min "Java" 21 java -version
 
 if ! node="$(detect node --version)" || [ -z "$node" ]; then

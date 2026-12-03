@@ -37,8 +37,10 @@ run_case() {
   local name="$1" want_exit="$2" pattern="$3"; shift 3
   local dir; dir="$(mktemp -d)"
   make_stubs "$dir/bin" "$@"
+  local repo="${REPO_DIR_NAME:-repo}"
+  mkdir -p "$dir/$repo/scripts" && cp "$script" "$dir/$repo/scripts/check-env.sh"
   local out code
-  out="$(PATH="$dir/bin:/usr/bin:/bin" /bin/bash "$script" 2>&1)"; code=$?
+  out="$(PATH="$dir/bin:/usr/bin:/bin" /bin/bash "$dir/$repo/scripts/check-env.sh" 2>&1)"; code=$?
   rm -rf "$dir"
   if [ "$code" -ne "$want_exit" ] || ! printf '%s\n' "$out" | grep -Eq -- "$pattern"; then
     printf 'not ok - %s (exit %s, want %s; pattern %s)\n%s\n' "$name" "$code" "$want_exit" "$pattern" "$out"
@@ -48,7 +50,7 @@ run_case() {
   fi
 }
 
-run_case "all tools at the frozen versions pass" 0 '^All 9 checks passed'
+run_case "all tools at the frozen versions pass" 0 '^All 10 checks passed'
 run_case "every line reports the detected version" 0 '^OK +JHipster +9\.4\.0'
 run_case "Java 17 is rejected" 1 '^FAIL +Java +17\.0\.2' java=17.0.2
 run_case "Java 25 is accepted" 0 '^OK +Java +25\.0\.1' java=25.0.1
@@ -59,6 +61,8 @@ run_case "Node 22.17 is rejected" 1 '^FAIL +Node\.js +22\.17\.0' node=22.17.0
 run_case "Node 23 is rejected" 1 '^FAIL +Node\.js +23\.11\.0' node=23.11.0
 run_case "a stopped Docker daemon is rejected" 1 '^FAIL +Docker daemon +not running' daemon=down
 run_case "Compose v1 is rejected" 1 '^FAIL +Docker Compose +1\.29\.2' compose=1.29.2
-run_case "the summary counts failures" 1 '^2 of 9 checks failed' java=17.0.2 fvm=3.2.1
+REPO_DIR_NAME="my repo" run_case "a project path with spaces is rejected" 1 '^FAIL +Project path +.*contains spaces'
+run_case "a path without spaces is reported as fine" 0 '^OK +Project path'
+run_case "the summary counts failures" 1 '^2 of 10 checks failed' java=17.0.2 fvm=3.2.1
 
 [ "$failures" -eq 0 ] && echo "all tests passed" || { echo "$failures test(s) failed"; exit 1; }

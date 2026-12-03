@@ -38,6 +38,7 @@ Companion code for the book *De cero a producción*. Each chapter ends at a Git 
 | `cap08-ia` | 8. IA: la misma tarea con el generador (`--force` rompe el proyecto) y con un agente con `AGENTS.md` y test primero (`practice/cap08/`); los consultorios ganan una `address` opcional |
 | `cap09-sdd` | 9. SDD con Spec Kit 1.4.7: constitución, spec, plan y tareas de `specs/001-reschedule-appointment`, y la implementación que los sigue (`POST /api/appointments/{id}/reschedule`) |
 | `cap10-docker` | 10. Docker: `deploy/` levanta base, API y web con un comando, con datos de demostración y un `smoke.sh` que lo comprueba desde afuera |
+| `cap11-ci` | 11. CI: `.github/workflows/ci.yml` con cinco jobs (backend, web, mobile, stack, repository) y `scripts/ci-local.sh`, que corre los mismos comandos en tu máquina. **El workflow todavía no se observó corriendo en GitHub** |
 
 ## Tests
 
@@ -49,6 +50,7 @@ scripts/test/cap03.test.sh       # a few minutes, needs Docker (Testcontainers)
 (cd dentalturnos/backend && ./mvnw verify)   # chapters 4-6 rules: about 3 minutes, needs Docker
 (cd dentalturnos/web && npm ci && npm test -- --watch=false && npm run build)   # chapter 6: about a minute, no backend needed
 (cd dentalturnos/mobile && fvm flutter analyze && fvm flutter test)   # chapter 7: about a minute, no backend needed
+scripts/ci-local.sh              # chapter 11: the five CI jobs on your machine (needs Java 21, Node 24, FVM, Docker; path without spaces)
 ```
 
 ## Roles (chapter 5)

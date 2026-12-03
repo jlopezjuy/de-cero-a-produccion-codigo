@@ -34,6 +34,7 @@ Companion code for the book *De cero a producción*. Each chapter ends at a Git 
 | `cap04-backend` | 4. JHipster y Spring Boot (solo backend): sin turnos superpuestos y transiciones de estado |
 | `cap05-seguridad` | 5. Seguridad: roles, `/api/me/appointments`, cancelación con regla de 24 h |
 | `cap06-web` | 6. Angular: agenda diaria, pacientes y disponibilidad contra la API real |
+| `cap07-mobile` | 7. Flutter: login, mis turnos, reservar y cancelar contra la API real; el backend valida que la reserva sea un horario ofrecido |
 
 ## Tests
 
@@ -44,6 +45,7 @@ scripts/test/cap02.test.sh       # about a minute, needs Docker and port 8080 fr
 scripts/test/cap03.test.sh       # a few minutes, needs Docker (Testcontainers)
 (cd dentalturnos/backend && ./mvnw verify)   # chapters 4-6 rules: about 3 minutes, needs Docker
 (cd dentalturnos/web && npm ci && npm test -- --watch=false && npm run build)   # chapter 6: about a minute, no backend needed
+(cd dentalturnos/mobile && fvm flutter analyze && fvm flutter test)   # chapter 7: about a minute, no backend needed
 ```
 
 ## Roles (chapter 5)
@@ -54,7 +56,9 @@ scripts/test/cap03.test.sh       # a few minutes, needs Docker (Testcontainers)
 | `ROLE_PATIENT` | only `/api/me/**`: list, read, book and cancel their own appointments (cancel needs 24 h notice) |
 | `ROLE_USER` | nothing useful: self-registered accounts cannot reach clinic data |
 
-Not yet: the dentist role (it needs a Dentist-to-User link in the JDL) and checking a booking against the dentist's availability slots (chapter 6).
+A patient books only a time the dentist offers (chapter 7): `GET /api/me/specialties`, `GET /api/me/dentists?specialtyId=` and `GET /api/me/dentists/{id}/free-slots?date=yyyy-MM-dd` list the choices, and a booking that is not one of those times is a 400 `error.slotnotavailable` (409 if it was just taken).
+
+Not yet: the dentist role (it needs a Dentist-to-User link in the JDL).
 
 ## Known issue: paths with spaces
 

@@ -5,9 +5,12 @@ import com.example.dentalturnos.domain.enumeration.AppointmentStatus;
 import com.example.dentalturnos.repository.AppointmentRepository;
 import com.example.dentalturnos.service.dto.AppointmentDTO;
 import com.example.dentalturnos.service.mapper.AppointmentMapper;
+import java.sql.SQLException;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -21,6 +24,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class AppointmentService {
 
     private static final Logger LOG = LoggerFactory.getLogger(AppointmentService.class);
+
+    /** Name of the PostgreSQL exclusion constraint created by the Liquibase changeset 20261203120000_appointment_no_overlap. */
+    static final String OVERLAP_CONSTRAINT = "appointment_no_overlap";
+
+    /** PostgreSQL SQL state for exclusion_violation. */
+    private static final String EXCLUSION_VIOLATION = "23P01";
 
     private final AppointmentRepository appointmentRepository;
 
@@ -39,10 +48,11 @@ public class AppointmentService {
      */
     public AppointmentDTO save(AppointmentDTO appointmentDTO) {
         LOG.debug("Request to save Appointment : {}", appointmentDTO);
-        Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
-        validateTimeSlot(appointment);
-        appointment = appointmentRepository.save(appointment);
-        return appointmentMapper.toDto(appointment);
+        return reportingOverlaps(() -> {
+            Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
+            validateTimeSlot(appointment);
+            return appointmentMapper.toDto(appointmentRepository.saveAndFlush(appointment));
+        });
     }
 
     /**
@@ -53,10 +63,14 @@ public class AppointmentService {
      */
     public AppointmentDTO update(AppointmentDTO appointmentDTO) {
         LOG.debug("Request to update Appointment : {}", appointmentDTO);
-        Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
-        validateTimeSlot(appointment);
-        appointment = appointmentRepository.save(appointment);
-        return appointmentMapper.toDto(appointment);
+        return reportingOverlaps(() -> {
+            Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
+            appointmentRepository
+                .findById(appointmentDTO.getId())
+                .ifPresent(stored -> AppointmentStatusTransitions.requireAllowed(stored.getStatus(), appointment.getStatus()));
+            validateTimeSlot(appointment);
+            return appointmentMapper.toDto(appointmentRepository.saveAndFlush(appointment));
+        });
     }
 
     /**
@@ -68,16 +82,20 @@ public class AppointmentService {
     public Optional<AppointmentDTO> partialUpdate(AppointmentDTO appointmentDTO) {
         LOG.debug("Request to partially update Appointment : {}", appointmentDTO);
 
-        return appointmentRepository
-            .findById(appointmentDTO.getId())
-            .map(existingAppointment -> {
-                appointmentMapper.partialUpdate(existingAppointment, appointmentDTO);
-                validateTimeSlot(existingAppointment);
+        return reportingOverlaps(() ->
+            appointmentRepository
+                .findById(appointmentDTO.getId())
+                .map(existingAppointment -> {
+                    AppointmentStatus previousStatus = existingAppointment.getStatus();
+                    appointmentMapper.partialUpdate(existingAppointment, appointmentDTO);
+                    AppointmentStatusTransitions.requireAllowed(previousStatus, existingAppointment.getStatus());
+                    validateTimeSlot(existingAppointment);
 
-                return existingAppointment;
-            })
-            .map(appointmentRepository::save)
-            .map(appointmentMapper::toDto);
+                    return existingAppointment;
+                })
+                .map(appointmentRepository::saveAndFlush)
+                .map(appointmentMapper::toDto)
+        );
     }
 
     /**
@@ -116,6 +134,36 @@ public class AppointmentService {
      * The database enforces the same rule (constraint appointment_no_overlap); this check
      * returns a clear 409 response before reaching it.
      */
+    /**
+     * The service check catches the common case with a clear error. When two requests pass it at the same time, or when
+     * a query flushes a change before the check finishes, PostgreSQL rejects the row: report that as the same conflict.
+     */
+    private <T> T reportingOverlaps(Supplier<T> action) {
+        try {
+            return action.get();
+        } catch (DataIntegrityViolationException e) {
+            if (violatesOverlapConstraint(e)) {
+                throw new AppointmentOverlapException();
+            }
+            throw e;
+        }
+    }
+
+    private static boolean violatesOverlapConstraint(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            // Hibernate does not extract the constraint name for PostgreSQL exclusion violations, so read the SQL state and message.
+            if (
+                cause instanceof SQLException sql &&
+                EXCLUSION_VIOLATION.equals(sql.getSQLState()) &&
+                sql.getMessage() != null &&
+                sql.getMessage().contains('"' + OVERLAP_CONSTRAINT + '"')
+            ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void validateTimeSlot(Appointment appointment) {
         if (appointment.getEndAt().isBefore(appointment.getStartAt())) {
             throw new InvalidTimeRangeException();

@@ -101,6 +101,11 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
         if (
             ex instanceof com.example.dentalturnos.service.AppointmentOverlapException
         ) return (ProblemDetailWithCause) new AppointmentConflictException().getBody();
+        if (ex instanceof com.example.dentalturnos.service.InvalidStatusTransitionException) return (ProblemDetailWithCause) new BadRequestAlertException(
+            ex.getMessage(),
+            "appointment",
+            "invalidstatustransition"
+        ).getBody();
         if (ex instanceof com.example.dentalturnos.service.InvalidTimeRangeException) return (ProblemDetailWithCause) new BadRequestAlertException(
             ex.getMessage(),
             "appointment",

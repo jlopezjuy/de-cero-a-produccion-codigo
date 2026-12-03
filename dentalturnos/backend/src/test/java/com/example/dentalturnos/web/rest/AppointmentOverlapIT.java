@@ -2,6 +2,7 @@ package com.example.dentalturnos.web.rest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -15,6 +16,7 @@ import com.example.dentalturnos.service.mapper.AppointmentMapper;
 import jakarta.persistence.EntityManager;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -115,6 +117,27 @@ class AppointmentOverlapIT {
         Appointment backwards = appointmentAt(NINE_AM).endAt(NINE_AM.minus(HALF_HOUR));
 
         postAppointment(backwards).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @Transactional
+    void patchMovingAnAppointmentIntoAnOccupiedSlotIsAConflict() throws Exception {
+        Appointment tenAm = appointmentAt(NINE_AM.plus(Duration.ofHours(1)));
+        em.persist(tenAm);
+        em.flush();
+        em.clear();
+
+        Instant newStart = NINE_AM.plus(Duration.ofMinutes(15));
+        restAppointmentMockMvc
+            .perform(
+                patch(ENTITY_API_URL + "/{id}", tenAm.getId())
+                    .contentType("application/merge-patch+json")
+                    .content(
+                        om.writeValueAsBytes(Map.of("id", tenAm.getId(), "startAt", newStart.toString(), "endAt", newStart.plus(HALF_HOUR).toString()))
+                    )
+            )
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.detail").value("The dentist already has an active appointment in that time range."));
     }
 
     private Appointment appointmentAt(Instant start) {

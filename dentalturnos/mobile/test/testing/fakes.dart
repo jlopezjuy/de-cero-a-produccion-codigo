@@ -95,10 +95,10 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> logout() async => session = false;
 }
 
-Appointment appointment(int id, DateTime start, {AppointmentStatus status = AppointmentStatus.booked}) => Appointment(
+Appointment appointment(int id, DateTime start, {AppointmentStatus status = AppointmentStatus.booked, String specialty = 'Odontología general'}) => Appointment(
       id: id,
       dentistName: 'Dra. Prueba',
-      specialty: 'Odontología general',
+      specialty: specialty,
       office: 'Consultorio 1',
       startAt: start,
       endAt: start.add(const Duration(minutes: 30)),

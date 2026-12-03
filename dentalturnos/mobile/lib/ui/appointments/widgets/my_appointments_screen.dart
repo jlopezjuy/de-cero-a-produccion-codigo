@@ -139,7 +139,7 @@ class _NextAppointment extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(appointment.dentistName, style: text.titleMedium),
-            Text('${appointment.specialty} · ${appointment.office}', style: text.bodyMedium!.copyWith(color: AppColors.inkSoft)),
+            Text([appointment.specialty, appointment.office].where((p) => p.isNotEmpty).join(' · '), style: text.bodyMedium!.copyWith(color: AppColors.inkSoft)),
             if (appointment.reason != null) ...[
               const SizedBox(height: 6),
               Text(appointment.reason!, style: text.bodyMedium),

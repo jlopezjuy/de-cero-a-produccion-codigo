@@ -93,7 +93,7 @@ class BookingScreen extends StatelessWidget {
             runSpacing: 10,
             children: [
               for (final slot in vm.slots)
-                OutlinedButton(onPressed: () => vm.chooseSlot(slot), child: Text(timeLabel(slot.startAt))),
+                SizedBox(width: 96, child: OutlinedButton(onPressed: () => vm.chooseSlot(slot), child: Text(timeLabel(slot.startAt)))),
             ],
           ),
         );

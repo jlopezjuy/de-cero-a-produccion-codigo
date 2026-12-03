@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { provideApiConfiguration } from '../api/api-configuration';
 import { AppointmentDto } from '../api/models/appointment-dto';
 import { DentistDto } from '../api/models/dentist-dto';
+import { clinicDate, dayBounds } from '../core/clinic-time';
 import { AgendaPage } from './agenda.page';
 
 const LUCIA: DentistDto = { id: 1, firstName: 'Lucía', lastName: 'Ferreyra', licenseNumber: 'MP-1', active: true };
@@ -67,6 +68,21 @@ describe('AgendaPage', () => {
     expect(request.request.params.get('sort')).toBe('startAt,asc');
     request.flush([]);
     http.expectOne(r => r.url === '/api/dentists').flush([]);
+  });
+
+  it('opens on today when the route gives no date', async () => {
+    fixture = TestBed.createComponent(AgendaPage);
+    // The router binds a missing query parameter as undefined, which must not replace the default.
+    fixture.componentRef.setInput('start', undefined);
+    fixture.detectChanges();
+    await settle();
+
+    const request = http.expectOne(r => r.url === '/api/appointments');
+    expect(request.request.params.get('startAt.greaterThanOrEqual')).toBe(dayBounds(clinicDate(new Date())).from);
+    request.flush([]);
+    http.expectOne(r => r.url === '/api/dentists').flush([]);
+    await settle();
+    expect(text()).not.toContain('Invalid');
   });
 
   it('shows one column per active dentist, with each appointment under its dentist', async () => {

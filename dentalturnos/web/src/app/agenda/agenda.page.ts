@@ -32,9 +32,9 @@ interface Block {
 export class AgendaPage {
   private readonly api = inject(Api);
 
-  /** The clinic day to open (yyyy-mm-dd). Defaults to today in clinic time. */
-  readonly start = input(clinicDate(new Date()));
-  protected readonly date = linkedSignal(() => this.start());
+  /** The clinic day to open (yyyy-mm-dd), bound from the `start` query parameter. Missing means today in clinic time. */
+  readonly start = input<string | undefined>();
+  protected readonly date = linkedSignal(() => this.start() ?? clinicDate(new Date()));
 
   protected readonly dentists = resource({ loader: () => this.api.invoke(getAllDentists, {}) });
   protected readonly appointments = resource({

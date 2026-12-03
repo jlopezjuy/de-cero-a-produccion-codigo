@@ -33,6 +33,7 @@ Companion code for the book *De cero a producción*. Each chapter ends at a Git 
 | `cap03-modelo` | 3. De la idea al modelo de datos |
 | `cap04-backend` | 4. JHipster y Spring Boot (solo backend): sin turnos superpuestos y transiciones de estado |
 | `cap05-seguridad` | 5. Seguridad: roles, `/api/me/appointments`, cancelación con regla de 24 h |
+| `cap06-web` | 6. Angular: agenda diaria, pacientes y disponibilidad contra la API real |
 
 ## Tests
 
@@ -41,7 +42,8 @@ scripts/test/check-env.test.sh   # seconds, no Docker needed
 scripts/test/repo-modes.test.sh   # seconds: scripts are stored as executable
 scripts/test/cap02.test.sh       # about a minute, needs Docker and port 8080 free
 scripts/test/cap03.test.sh       # a few minutes, needs Docker (Testcontainers)
-(cd dentalturnos/backend && ./mvnw verify)   # chapters 4 and 5 rules: about 3 minutes, needs Docker
+(cd dentalturnos/backend && ./mvnw verify)   # chapters 4-6 rules: about 3 minutes, needs Docker
+(cd dentalturnos/web && npm ci && npm test -- --watch=false && npm run build)   # chapter 6: about a minute, no backend needed
 ```
 
 ## Roles (chapter 5)

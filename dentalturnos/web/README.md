@@ -1,59 +1,44 @@
-# Web
+# DentalTurnos web (Angular 22 + Tailwind 4)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+Reception panel: daily agenda, patients, weekly availability. Created with the official CLI (`ng new web --style=tailwind --routing`), separate from the JHipster backend.
 
-## Development server
-
-To start a local development server, run:
+## Run it
 
 ```bash
-ng serve
+# 1. backend (from dentalturnos/backend, in a path without spaces): PostgreSQL + dev profile
+docker compose -f src/main/docker/postgresql.yml up -d --wait
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,api-docs
+
+# 2. this app: /api is proxied to localhost:8080 (proxy.conf.json)
+npm ci
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Sign in with the development account that JHipster creates (`admin`, see the backend `README`). Those credentials exist only in the dev profile.
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Tests
 
 ```bash
-ng generate component component-name
+npm test -- --watch=false   # Vitest: components, auth, clinic time zone. No backend needed
+npm run build               # production build
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## API client
+
+`src/app/api/` is generated from the backend's OpenAPI document with `ng-openapi-gen`. Do not edit it by hand.
 
 ```bash
-ng generate --help
+# with the backend running (profile api-docs) and a token for an administrator
+curl -H "Authorization: Bearer $TOKEN" localhost:8080/v3/api-docs -o api-spec/dentalturnos-api-docs.json
+npm run api:generate
 ```
 
-## Building
+## Decisions worth knowing
 
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+| Topic | Decision |
+|---|---|
+| Time zone | The server stores UTC instants. The agenda reads the day in `America/Argentina/Buenos_Aires` (`src/app/core/clinic-time.ts`), so an appointment at 23:30 is on that day even though it is already tomorrow in UTC. |
+| Token | Kept in `sessionStorage` (gone when the tab closes). The interceptor adds it to API calls and signs out on a 401. |
+| Authorization | The backend decides. The web app only hides screens it cannot use. |
+| Patient search | Matches the start of the document number or any part of the last name, ignoring case but **not accents**: "alv" does not find "Álvarez". Accent-insensitive search needs PostgreSQL `unaccent`. |
+| Availability | Slots can be added and removed. Editing a slot is remove + add. |

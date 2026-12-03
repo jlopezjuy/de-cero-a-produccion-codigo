@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Chapter 5: /api/me/** finds the patient by login, so one account can belong to at most one patient. -->
+    <changeSet id="20261204110000-1" author="dentalturnos">
+        <addUniqueConstraint tableName="patient" columnNames="user_id" constraintName="ux_patient__user_id"/>
+    </changeSet>
+</databaseChangeLog>

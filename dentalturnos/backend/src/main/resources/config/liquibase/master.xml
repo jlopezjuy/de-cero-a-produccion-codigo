@@ -20,6 +20,7 @@
     <include file="config/liquibase/changelog/20231216032208_added_entity_Appointment.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261203120000_appointment_no_overlap.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261204100000_patient_role.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261204110000_patient_user_unique.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
     <include file="config/liquibase/changelog/20231216031708_added_entity_constraints_Patient.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20231216031808_added_entity_constraints_Dentist.xml" relativeToChangelogFile="false"/>

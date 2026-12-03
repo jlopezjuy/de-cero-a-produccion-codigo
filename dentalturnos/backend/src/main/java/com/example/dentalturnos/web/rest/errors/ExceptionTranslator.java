@@ -106,6 +106,16 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
             "appointment",
             "invalidstatustransition"
         ).getBody();
+        if (ex instanceof com.example.dentalturnos.service.CancellationTooLateException) return (ProblemDetailWithCause) new BadRequestAlertException(
+            ex.getMessage(),
+            "appointment",
+            "cancellationtoolate"
+        ).getBody();
+        if (ex instanceof com.example.dentalturnos.service.UnknownBookingReferenceException) return (ProblemDetailWithCause) new BadRequestAlertException(
+            ex.getMessage(),
+            "appointment",
+            "unknownreference"
+        ).getBody();
         if (ex instanceof com.example.dentalturnos.service.InvalidTimeRangeException) return (ProblemDetailWithCause) new BadRequestAlertException(
             ex.getMessage(),
             "appointment",

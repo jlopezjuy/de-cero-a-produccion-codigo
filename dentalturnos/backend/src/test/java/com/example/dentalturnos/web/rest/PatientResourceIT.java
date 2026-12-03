@@ -42,7 +42,7 @@ import tools.jackson.databind.ObjectMapper;
 @IntegrationTest
 @ExtendWith(MockitoExtension.class)
 @AutoConfigureMockMvc
-@WithMockUser
+@WithMockUser(authorities = "ROLE_ADMIN")
 class PatientResourceIT {
 
     private static final String DEFAULT_FIRST_NAME = "AAAAAAAAAA";

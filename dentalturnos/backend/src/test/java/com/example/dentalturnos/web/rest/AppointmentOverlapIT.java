@@ -35,7 +35,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureMockMvc
-@WithMockUser
+@WithMockUser(authorities = "ROLE_ADMIN")
 class AppointmentOverlapIT {
 
     private static final String ENTITY_API_URL = "/api/appointments";

@@ -209,7 +209,7 @@ class AppointmentConcurrencyIT {
         var response = mvc
             .perform(
                 post("/api/appointments")
-                    .with(user("receptionist"))
+                    .with(user("receptionist").authorities(() -> "ROLE_ADMIN"))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(om.writeValueAsBytes(appointmentMapper.toDto(appointment)))
             )

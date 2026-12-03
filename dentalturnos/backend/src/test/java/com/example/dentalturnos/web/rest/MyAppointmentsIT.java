@@ -19,6 +19,9 @@ import com.example.dentalturnos.repository.UserRepository;
 import jakarta.persistence.EntityManager;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Set;
@@ -42,7 +45,10 @@ import tools.jackson.databind.ObjectMapper;
 class MyAppointmentsIT {
 
     private static final String TEST_PASSWORD = "test-password-1";
-    private static final Instant NEXT_MONTH = Instant.now().plus(30, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
+    private static final ZoneId CLINIC = ZoneId.of("America/Argentina/Buenos_Aires");
+    private static final LocalDate BOOKING_DAY = LocalDate.now(CLINIC).plusDays(30);
+    /** 09:00 clinic time, the first step of the dentist's window 09:00-12:00 on BOOKING_DAY. */
+    private static final Instant NEXT_MONTH = BOOKING_DAY.atTime(9, 0).atZone(CLINIC).toInstant();
 
     @Autowired
     private MockMvc mvc;
@@ -71,10 +77,19 @@ class MyAppointmentsIT {
     void clinic() {
         ana = patientWithAccount("ana-patient", "ROLE_PATIENT", "11111111");
         beto = patientWithAccount("beto-patient", "ROLE_PATIENT", "22222222");
-        dentist = DentistResourceIT.createEntity();
+        dentist = DentistResourceIT.createEntity().active(true);
         em.persist(dentist);
         office = OfficeResourceIT.createEntity();
         em.persist(office);
+        em.persist(
+            new com.example.dentalturnos.domain.AvailabilitySlot()
+                .dayOfWeek(com.example.dentalturnos.domain.enumeration.Weekday.valueOf(BOOKING_DAY.getDayOfWeek().name()))
+                .startTime(LocalTime.of(9, 0))
+                .endTime(LocalTime.of(12, 0))
+                .slotMinutes(30)
+                .dentist(dentist)
+                .office(office)
+        );
         em.flush();
     }
 
@@ -156,7 +171,7 @@ class MyAppointmentsIT {
     void bookingAnOccupiedSlotIsAConflict() throws Exception {
         appointment(beto, NEXT_MONTH, AppointmentStatus.BOOKED);
 
-        mvc.perform(book("ana-patient", NEXT_MONTH.plus(Duration.ofMinutes(10)))).andExpect(status().isConflict());
+        mvc.perform(book("ana-patient", NEXT_MONTH)).andExpect(status().isConflict());
     }
 
     @Test
@@ -177,6 +192,40 @@ class MyAppointmentsIT {
         mvc
             .perform(post("/api/me/appointments").header("Authorization", bearer("ana-patient")).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(body)))
             .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void bookingATimeTheDentistDoesNotOfferIsRejected() throws Exception {
+        mvc.perform(book("ana-patient", NEXT_MONTH.plus(Duration.ofMinutes(10)))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("error.slotnotavailable"));
+        mvc.perform(book("ana-patient", NEXT_MONTH.plus(Duration.ofHours(5)))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("error.slotnotavailable"));
+    }
+
+    @Test
+    void bookingInThePastIsRejected() throws Exception {
+        Instant yesterday = LocalDate.now(CLINIC).minusDays(1).atTime(9, 0).atZone(CLINIC).toInstant();
+
+        mvc.perform(book("ana-patient", yesterday)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void bookingInAnotherOfficeThanTheWindowsIsRejected() throws Exception {
+        Office other = OfficeResourceIT.createEntity().name("Consultorio 2");
+        em.persist(other);
+        em.flush();
+        Map<String, Object> body = bookingBody(NEXT_MONTH);
+        body.put("officeId", other.getId());
+
+        mvc
+            .perform(post("/api/me/appointments").header("Authorization", bearer("ana-patient")).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(body)))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void bookingAnInactiveDentistIsRejected() throws Exception {
+        dentist.setActive(false);
+        em.flush();
+
+        mvc.perform(book("ana-patient", NEXT_MONTH)).andExpect(status().isBadRequest());
     }
 
     // ---- cancelling (patient, RF5) ----

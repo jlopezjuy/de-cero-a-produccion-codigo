@@ -82,6 +82,14 @@ class AccessRulesIT {
     }
 
     @Test
+    void reschedulingIsForAdministratorsEvenWithAnInvalidBody() throws Exception {
+        String url = "/api/appointments/1/reschedule";
+        mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{}").with(user("a-patient").authorities(() -> PATIENT))).andExpect(status().isForbidden());
+        mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{}").with(user("a-user").authorities(() -> USER))).andExpect(status().isForbidden());
+        mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void theMeEndpointsAreForPatientsOnly() throws Exception {
         mvc.perform(get("/api/me/appointments").with(user("an-admin").authorities(() -> ADMIN))).andExpect(status().isForbidden());
         mvc.perform(get("/api/me/appointments").with(user("a-user").authorities(() -> USER))).andExpect(status().isForbidden());

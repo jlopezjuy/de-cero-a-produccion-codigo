@@ -29,11 +29,13 @@ Companion code for the book *De cero a producción*. Each chapter ends at a Git 
 | Tag | Chapter |
 |---|---|
 | `cap01-entorno` | 1. Preparar el entorno |
+| `cap02-cli` | 2. Trabajar inteligentemente con CLI |
 
 ## Tests
 
 ```bash
-scripts/test/check-env.test.sh
+scripts/test/check-env.test.sh   # seconds, no Docker needed
+scripts/test/cap02.test.sh       # about a minute, needs Docker and port 8080 free
 ```
 
 Secrets are never committed: only `.env.example` files are versioned.

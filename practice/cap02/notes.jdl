@@ -1,0 +1,23 @@
+// Throwaway project for chapter 2: one entity, backend only.
+application {
+  config {
+    baseName notes
+    applicationType monolith
+    packageName com.example.notes
+    authenticationType jwt
+    databaseType sql
+    prodDatabaseType postgresql
+    devDatabaseType postgresql
+    buildTool maven
+    cacheProvider no
+    skipClient true
+    nativeLanguage en
+  }
+  entities Note
+}
+
+entity Note {
+  title String required maxlength(120)
+  // Not TextBlob: on PostgreSQL, @Lob String stores a large-object id in a text column.
+  body String maxlength(2000)
+}

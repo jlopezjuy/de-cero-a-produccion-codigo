@@ -1,0 +1,70 @@
+<main class="px-8 pt-7 pb-10">
+  <header class="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-5">
+    <div>
+      <h1 class="font-display text-4xl font-semibold tracking-tight">{{ title() }}</h1>
+      @if (!failed() && !loading()) {
+        <p class="mt-1 text-ink-soft">{{ summary().total }} turnos · {{ summary().pending }} sin confirmar</p>
+      }
+    </div>
+    <nav class="flex items-center gap-2" aria-label="Cambiar de día">
+      <button type="button" data-testid="prev-day" (click)="go(-1)" class="rounded-card border border-line px-3 py-2 hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-sage">← Anterior</button>
+      <button type="button" (click)="today()" class="rounded-card border border-line px-3 py-2 hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-sage">Hoy</button>
+      <button type="button" data-testid="next-day" (click)="go(1)" class="rounded-card border border-line px-3 py-2 hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-sage">Siguiente →</button>
+    </nav>
+  </header>
+
+  @if (failed()) {
+    <div role="alert" class="mt-8 max-w-xl rounded-card border border-terracotta bg-terracotta-soft p-5 text-terracotta-ink">
+      <p class="font-bold">No pudimos cargar la agenda.</p>
+      <p class="mt-1">Revisá tu conexión y probá de nuevo. Si sigue fallando, avisá a quien administra el sistema.</p>
+      <button type="button" data-testid="retry" (click)="retry()" class="mt-3 rounded-card bg-terracotta px-4 py-2 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta">Reintentar</button>
+    </div>
+  } @else if (loading()) {
+    <p class="mt-8 text-ink-soft" role="status">Cargando la agenda…</p>
+  } @else {
+    @if (empty()) {
+      <p class="mt-8 max-w-xl rounded-card bg-paper-deep p-5 text-ink-soft" role="status">No hay turnos para este día. Podés cambiar de fecha con los botones de arriba.</p>
+    }
+    <div class="mt-6 grid gap-4" [style.grid-template-columns]="'3.5rem repeat(' + columns().length + ', minmax(14rem, 1fr))'">
+      <div class="relative" [style.height.px]="gridHeight()" aria-hidden="true">
+        @for (row of rows(); track row) {
+          <span class="absolute right-2 -translate-y-2 font-display text-xs tabular-nums text-ink-soft" [style.top.px]="((row - range().open) / 30) * 44">{{ hhmm(row) }}</span>
+        }
+      </div>
+      @for (column of columns(); track column.dentist.id) {
+        <section data-testid="dentist-column" [attr.aria-label]="'Agenda de ' + column.dentist.firstName + ' ' + column.dentist.lastName">
+          <h2 class="mb-3 font-display text-lg font-semibold">{{ column.dentist.firstName }} {{ column.dentist.lastName }}</h2>
+          <div class="relative rounded-card border border-line bg-paper-deep/40" [style.height.px]="gridHeight()">
+            @for (row of rows(); track row) {
+              <div class="absolute inset-x-0 border-t border-line/70" [style.top.px]="((row - range().open) / 30) * 44"></div>
+            }
+            @for (block of column.blocks; track block.appointment.id) {
+              <article
+                class="absolute inset-x-1 overflow-hidden rounded-md border px-2 py-1 text-sm"
+                [class.border-sage]="block.appointment.status === 'CONFIRMED'"
+                [class.bg-sage-soft]="block.appointment.status === 'CONFIRMED'"
+                [class.border-sand]="block.appointment.status === 'BOOKED'"
+                [class.bg-sand-soft]="block.appointment.status === 'BOOKED'"
+                [class.border-terracotta]="block.appointment.status === 'NO_SHOW'"
+                [class.bg-terracotta-soft]="block.appointment.status === 'NO_SHOW'"
+                [class.border-line]="block.appointment.status === 'CANCELLED' || block.appointment.status === 'COMPLETED'"
+                [class.bg-paper]="block.appointment.status === 'CANCELLED' || block.appointment.status === 'COMPLETED'"
+                [style.top.px]="block.top"
+                [style.height.px]="block.height - 2"
+              >
+                <p class="flex items-baseline justify-between gap-2">
+                  <span class="truncate font-bold" [class.line-through]="block.appointment.status === 'CANCELLED'">{{ block.patient }}</span>
+                  <span class="shrink-0 font-display text-xs tabular-nums text-ink-soft">{{ block.start }}</span>
+                </p>
+                @if (block.height > 48) {
+                  <p class="truncate text-ink-soft">{{ block.appointment.reason }}</p>
+                }
+                <p class="text-xs font-bold" [class.text-terracotta-ink]="block.appointment.status === 'NO_SHOW'" [class.text-sage]="block.appointment.status === 'CONFIRMED'" [class.text-ink-soft]="block.appointment.status === 'CANCELLED' || block.appointment.status === 'COMPLETED'" [class.text-[#7a5d26]]="block.appointment.status === 'BOOKED'">{{ statusLabel[block.appointment.status] }}</p>
+              </article>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+</main>

@@ -1,3 +1,27 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource/atkinson-hyperlegible/400.css';
+@import '@fontsource/atkinson-hyperlegible/700.css';
+
+/* DentalTurnos design tokens ("clínica cálida"), see docs/entrega-03 §6. */
+@theme {
+  --color-paper: #fbf8f4;
+  --color-paper-deep: #f3ede4;
+  --color-ink: #2b2622;
+  --color-ink-soft: #5c544d;
+  --color-line: #e4dcd0;
+  --color-sage: #4f6e5b;
+  --color-sage-soft: #e3ebe5;
+  --color-sand: #c9a96e;
+  --color-sand-soft: #f4ead8;
+  --color-terracotta: #b5543c;
+  --color-terracotta-soft: #f6e3dd;
+  --color-terracotta-ink: #9a432c; /* text on terracotta-soft: 5.28:1 */
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --radius-card: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; }
+}

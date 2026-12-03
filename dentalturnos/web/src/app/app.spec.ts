@@ -1,24 +1,37 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { App } from './app';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { provideApiConfiguration } from './api/api-configuration';
+import { routes } from './app.routes';
 
-describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-    })
-      .compileComponents();
+describe('routes', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideApiConfiguration(''), provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+  it('sends a signed-out visitor to the login page', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/agenda');
+
+    expect(TestBed.inject(Router).url).toBe('/login');
   });
 
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, web');
+  it('lets a signed-in user reach the agenda, which is also the home page', async () => {
+    sessionStorage.setItem('dt.token', 't');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideApiConfiguration(''), provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/');
+
+    expect(TestBed.inject(Router).url).toBe('/agenda');
+    TestBed.inject(HttpTestingController).match(() => true);
   });
 });

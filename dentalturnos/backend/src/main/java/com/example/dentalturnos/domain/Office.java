@@ -30,6 +30,10 @@ public class Office implements Serializable {
     @Column(name = "name", length = 40, nullable = false, unique = true)
     private String name;
 
+    @Size(max = 120)
+    @Column(name = "address", length = 120)
+    private String address;
+
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
     public Long getId() {
@@ -56,6 +60,19 @@ public class Office implements Serializable {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getAddress() {
+        return this.address;
+    }
+
+    public Office address(String address) {
+        this.setAddress(address);
+        return this;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
     }
 
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here

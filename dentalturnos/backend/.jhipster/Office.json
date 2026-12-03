@@ -10,6 +10,12 @@
       "fieldType": "String",
       "fieldValidateRules": ["required", "unique", "maxlength"],
       "fieldValidateRulesMaxlength": "40"
+    },
+    {
+      "fieldName": "address",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "120"
     }
   ],
   "name": "Office",

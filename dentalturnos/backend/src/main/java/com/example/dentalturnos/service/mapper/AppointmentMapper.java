@@ -24,11 +24,14 @@ public interface AppointmentMapper extends EntityMapper<AppointmentDTO, Appointm
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "id", source = "id")
     @Mapping(target = "documentNumber", source = "documentNumber")
+    @Mapping(target = "firstName", source = "firstName")
+    @Mapping(target = "lastName", source = "lastName")
     PatientDTO toDtoPatientDocumentNumber(Patient patient);
 
     @Named("dentistLastName")
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "id", source = "id")
+    @Mapping(target = "firstName", source = "firstName")
     @Mapping(target = "lastName", source = "lastName")
     DentistDTO toDtoDentistLastName(Dentist dentist);
 

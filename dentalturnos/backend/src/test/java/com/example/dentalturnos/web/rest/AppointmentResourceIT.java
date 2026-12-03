@@ -331,6 +331,20 @@ class AppointmentResourceIT {
 
     @Test
     @Transactional
+    void getAppointmentCarriesTheNamesTheAgendaNeeds() throws Exception {
+        insertedAppointment = appointmentRepository.saveAndFlush(appointment);
+
+        restAppointmentMockMvc
+            .perform(get(ENTITY_API_URL_ID, appointment.getId()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.patient.firstName").value(appointment.getPatient().getFirstName()))
+            .andExpect(jsonPath("$.patient.lastName").value(appointment.getPatient().getLastName()))
+            .andExpect(jsonPath("$.dentist.firstName").value(appointment.getDentist().getFirstName()))
+            .andExpect(jsonPath("$.dentist.lastName").value(appointment.getDentist().getLastName()));
+    }
+
+    @Test
+    @Transactional
     void getAppointment() throws Exception {
         // Initialize the database
         insertedAppointment = appointmentRepository.saveAndFlush(appointment);

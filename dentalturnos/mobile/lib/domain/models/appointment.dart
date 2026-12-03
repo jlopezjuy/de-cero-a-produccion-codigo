@@ -38,4 +38,15 @@ class Appointment {
   final String? reason;
 
   bool get isActive => status == AppointmentStatus.booked || status == AppointmentStatus.confirmed;
+
+  Appointment copyWith({AppointmentStatus? status}) => Appointment(
+        id: id,
+        dentistName: dentistName,
+        specialty: specialty,
+        office: office,
+        startAt: startAt,
+        endAt: endAt,
+        status: status ?? this.status,
+        reason: reason,
+      );
 }

@@ -9,9 +9,7 @@ abstract class AuthRepository {
 }
 
 class AuthRepositoryRemote implements AuthRepository {
-  AuthRepositoryRemote({required ApiClient api, required TokenStore tokens})
-      : _api = api,
-        _tokens = tokens;
+  AuthRepositoryRemote({required this._api, required this._tokens});
 
   final ApiClient _api;
   final TokenStore _tokens;

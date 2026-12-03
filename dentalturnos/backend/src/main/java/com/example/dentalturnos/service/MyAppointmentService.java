@@ -36,6 +36,7 @@ public class MyAppointmentService {
     private final AppointmentService appointmentService;
     private final AppointmentMapper appointmentMapper;
     private final Clock clock;
+    private final PatientCatalogService catalog;
 
     public MyAppointmentService(
         PatientRepository patientRepository,
@@ -44,7 +45,8 @@ public class MyAppointmentService {
         OfficeRepository officeRepository,
         AppointmentService appointmentService,
         AppointmentMapper appointmentMapper,
-        Clock clock
+        Clock clock,
+        PatientCatalogService catalog
     ) {
         this.patientRepository = patientRepository;
         this.appointmentRepository = appointmentRepository;
@@ -53,6 +55,7 @@ public class MyAppointmentService {
         this.appointmentService = appointmentService;
         this.appointmentMapper = appointmentMapper;
         this.clock = clock;
+        this.catalog = catalog;
     }
 
     @Transactional(readOnly = true)
@@ -77,6 +80,7 @@ public class MyAppointmentService {
         if (!officeRepository.existsById(request.officeId())) {
             throw new UnknownBookingReferenceException("office", request.officeId());
         }
+        catalog.requireBookable(request.dentistId(), request.officeId(), request.startAt(), request.endAt());
 
         AppointmentDTO dto = new AppointmentDTO();
         dto.setStartAt(request.startAt());

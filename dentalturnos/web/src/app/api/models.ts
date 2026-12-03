@@ -14,7 +14,6 @@ export type { KeyAndPasswordVm } from './models/key-and-password-vm';
 export type { LoginVm } from './models/login-vm';
 export type { ManagedUserVm } from './models/managed-user-vm';
 export type { OfficeDto } from './models/office-dto';
-export type { Pageable } from './models/pageable';
 export type { PasswordChangeDto } from './models/password-change-dto';
 export type { PatientDto } from './models/patient-dto';
 export type { SpecialtyDto } from './models/specialty-dto';

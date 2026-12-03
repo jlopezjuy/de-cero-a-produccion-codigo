@@ -1,0 +1,90 @@
+<main class="px-8 pt-7 pb-10">
+  <header class="border-b border-line pb-5">
+    <h1 class="font-display text-4xl font-semibold tracking-tight">Disponibilidad</h1>
+    <p class="mt-1 text-ink-soft">Franjas semanales en las que cada odontólogo atiende.</p>
+  </header>
+
+  @if (failed()) {
+    <div role="alert" class="mt-8 max-w-xl rounded-card border border-terracotta bg-terracotta-soft p-5 text-terracotta-ink">
+      <p class="font-bold">No pudimos cargar la disponibilidad.</p>
+      <p class="mt-1">Probá de nuevo; si sigue fallando, avisá a quien administra el sistema.</p>
+      <button type="button" data-testid="retry" (click)="retry()" class="mt-3 rounded-card bg-terracotta px-4 py-2 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta">Reintentar</button>
+    </div>
+  } @else if (dentists.isLoading() || slots.isLoading()) {
+    <p class="mt-8 text-ink-soft" role="status">Cargando disponibilidad…</p>
+  } @else {
+    <div class="mt-6 flex items-center gap-3">
+      <label for="dentist" class="font-bold">Odontólogo</label>
+      <select id="dentist" name="dentist" [value]="dentistId() ?? ''" (change)="chooseDentist($any($event.target).value)" class="rounded-card border border-line bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-sage">
+        @for (d of activeDentists(); track d.id) {
+          <option [value]="d.id" [selected]="d.id === dentistId()">{{ d.firstName }} {{ d.lastName }}</option>
+        }
+      </select>
+    </div>
+
+    @if (!hasSlots()) {
+      <p class="mt-6 max-w-xl rounded-card bg-paper-deep p-5 text-ink-soft" role="status">
+        {{ dentist()?.firstName }} {{ dentist()?.lastName }} no tiene franjas cargadas. Agregá la primera con el formulario de abajo.
+      </p>
+    }
+
+    <div class="mt-6 grid gap-3" [style.grid-template-columns]="'repeat(' + week().length + ', minmax(9rem, 1fr))'">
+      @for (d of week(); track d.value) {
+        <section data-testid="day" [attr.aria-label]="d.label" class="rounded-card border border-line p-3">
+          <h2 class="font-display text-lg font-semibold">{{ d.label }}</h2>
+          @for (s of d.slots; track s.id) {
+            <div class="mt-2 rounded-md border border-sage bg-sage-soft px-2 py-1.5">
+              <p class="font-bold tabular-nums">{{ hhmm(s.startTime) }}–{{ hhmm(s.endTime) }}</p>
+              <p class="text-sm text-ink-soft">{{ s.office.name }} · turnos de {{ s.slotMinutes }} min</p>
+              @if (confirming() === s.id) {
+                <button type="button" data-testid="confirm-remove" (click)="remove(s.id!)" class="mt-1 rounded-md bg-terracotta px-2 py-1 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-terracotta">Confirmar: quitar</button>
+              } @else {
+                <button type="button" data-testid="remove" (click)="askRemove(s.id!)" class="mt-1 rounded-md border border-line bg-white px-2 py-1 text-sm hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-sage">Quitar</button>
+              }
+            </div>
+          } @empty {
+            <p class="mt-2 text-sm text-ink-soft">Sin atención</p>
+          }
+        </section>
+      }
+    </div>
+
+    <form class="mt-8 max-w-3xl" (submit)="add($event)" novalidate>
+      <h2 class="font-display text-xl font-semibold">Agregar una franja</h2>
+      <div class="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-5">
+        <div>
+          <label for="day" class="block font-bold">Día</label>
+          <select id="day" name="day" [value]="day()" (change)="day.set($any($event.target).value)" class="mt-1 w-full rounded-card border border-line bg-white px-2 py-2">
+            @for (d of dayOptions; track d.value) {
+              <option [value]="d.value" [selected]="d.value === day()">{{ d.label }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="start" class="block font-bold">Desde</label>
+          <input id="start" name="start" type="time" [value]="start()" (input)="start.set($any($event.target).value)" class="mt-1 w-full rounded-card border border-line bg-white px-2 py-2 tabular-nums" />
+        </div>
+        <div>
+          <label for="end" class="block font-bold">Hasta</label>
+          <input id="end" name="end" type="time" [value]="end()" (input)="end.set($any($event.target).value)" class="mt-1 w-full rounded-card border border-line bg-white px-2 py-2 tabular-nums" />
+        </div>
+        <div>
+          <label for="minutes" class="block font-bold">Minutos por turno</label>
+          <input id="minutes" name="minutes" type="number" min="10" step="5" [value]="minutes()" (input)="minutes.set($any($event.target).valueAsNumber)" class="mt-1 w-full rounded-card border border-line bg-white px-2 py-2 tabular-nums" />
+        </div>
+        <div>
+          <label for="office" class="block font-bold">Consultorio</label>
+          <select id="office" name="office" [value]="officeId() ?? ''" (change)="chooseOffice($any($event.target).value)" class="mt-1 w-full rounded-card border border-line bg-white px-2 py-2">
+            @for (o of offices.value() ?? []; track o.id) {
+              <option [value]="o.id" [selected]="o.id === officeId()">{{ o.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      @if (formError()) {
+        <p role="alert" class="mt-4 rounded-card border border-terracotta bg-terracotta-soft px-3 py-2 text-terracotta-ink">{{ formError() }}</p>
+      }
+      <button type="submit" [disabled]="saving()" class="mt-4 rounded-card bg-sage px-4 py-2 font-bold text-white disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage">{{ saving() ? 'Guardando…' : 'Agregar franja' }}</button>
+    </form>
+  }
+</main>

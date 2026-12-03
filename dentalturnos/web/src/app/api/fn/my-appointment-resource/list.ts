@@ -8,16 +8,31 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { AppointmentDto } from '../../models/appointment-dto';
-import { Pageable } from '../../models/pageable';
 
 export interface List$Params {
-  pageable: Pageable;
+
+/**
+ * Zero-based page index (0..N)
+ */
+  page?: number;
+
+/**
+ * The size of the page to be returned
+ */
+  size?: number;
+
+/**
+ * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+ */
+  sort?: Array<string>;
 }
 
-export function list(http: HttpClient, rootUrl: string, params: List$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<AppointmentDto>>> {
+export function list(http: HttpClient, rootUrl: string, params?: List$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<AppointmentDto>>> {
   const rb = new RequestBuilder(rootUrl, list.PATH, 'get');
   if (params) {
-    rb.query('pageable', params.pageable, {});
+    rb.query('page', params.page, {});
+    rb.query('size', params.size, {});
+    rb.query('sort', params.sort, {});
   }
 
   return http.request(

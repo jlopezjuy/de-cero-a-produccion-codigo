@@ -19,7 +19,8 @@ JDL describes structure: entities, field types, simple validations, uniqueness, 
 |---|---|---|
 | RF1 Unique document number and licence number | `unique` | Database constraint (Liquibase) |
 | Email format, maximum lengths | `pattern`, `maxlength` | Bean Validation on the entity and DTO |
-| `endAt` after `startAt`; `endTime` after `startTime` | Not expressible (compares two fields) | Service validation, chapter 4 |
+| `endAt` after `startAt` | Not expressible (compares two fields) | Service validation, chapter 4 |
+| `endTime` after `startTime` (availability slot) | Not expressible (compares two fields) | Service validation, chapter 6 (it was missing in chapter 4; found while building the availability screen) |
 | RF4 A dentist has no overlapping active appointments | Not expressible (looks at other rows) | Service check + PostgreSQL exclusion constraint, chapter 4 (`AppointmentOverlapIT`, `AppointmentConcurrencyIT`) |
 | RF5 Patients cancel at least 24 h ahead | Not expressible (depends on the current time and on who is calling) | Service, chapter 5 (needs roles) |
 | RF6 Valid status transitions | Only the enum values | `AppointmentStatusTransitions`, chapter 4 |

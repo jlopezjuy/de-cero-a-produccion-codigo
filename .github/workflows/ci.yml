@@ -1,0 +1,113 @@
+name: CI
+
+# Runs on every push to main, on every chapter tag (cap01-... , ministock-v1, agendasaas-v1) and on pull requests.
+on:
+  push:
+    branches: [main]
+    tags: ['cap*', '*-v1']
+  pull_request:
+
+# A newer run of the same ref replaces an older one that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The jobs only read the repository.
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (unit + integration tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: dentalturnos/backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # The integration tests start PostgreSQL with Testcontainers: the runner already has Docker.
+      - name: Verify
+        run: ./mvnw -B -ntp verify
+      - name: Keep the test reports when something fails
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-reports
+          path: |
+            dentalturnos/backend/target/surefire-reports
+            dentalturnos/backend/target/failsafe-reports
+          retention-days: 7
+
+  web:
+    name: Web (tests + production build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: dentalturnos/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: dentalturnos/web/package-lock.json
+      - run: npm ci
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  mobile:
+    name: Mobile (analyze + tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: dentalturnos/mobile
+    steps:
+      - uses: actions/checkout@v7
+      # The version is the one pinned in dentalturnos/mobile/.fvmrc (the action does not read that file).
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.0'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  stack:
+    name: Stack (docker compose + smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create the secrets file (random values, only for this run)
+        run: deploy/init-env.sh
+      - name: Build and start
+        run: docker compose -f deploy/compose.yaml up --build -d --wait --wait-timeout 600
+      - name: Smoke test
+        run: deploy/smoke.sh
+      - name: Show the logs when something fails
+        if: failure()
+        run: docker compose -f deploy/compose.yaml logs --no-color --tail 200
+      - name: Stop and remove everything
+        if: always()
+        run: docker compose -f deploy/compose.yaml down -v
+
+  repository:
+    name: Repository checks (scripts, secrets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scripts are stored as executable
+        run: scripts/test/repo-modes.test.sh
+      - name: No .env file is tracked
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$'; then echo "A .env file is tracked."; exit 1; fi

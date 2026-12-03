@@ -139,6 +139,25 @@ public class AppointmentService {
     }
 
     /**
+     * Cancel an appointment and record why. Follows the same status rules as any other change (RF6).
+     *
+     * @param id the id of the appointment.
+     * @param reason why it is cancelled.
+     * @return the cancelled appointment, or empty when it does not exist.
+     */
+    public Optional<AppointmentDTO> cancel(Long id, String reason) {
+        LOG.debug("Request to cancel Appointment : {}", id);
+        return appointmentRepository
+            .findById(id)
+            .map(appointment -> {
+                AppointmentStatusTransitions.requireAllowed(appointment.getStatus(), AppointmentStatus.CANCELLED);
+                appointment.setStatus(AppointmentStatus.CANCELLED);
+                appointment.setCancelReason(reason);
+                return appointmentMapper.toDto(appointmentRepository.saveAndFlush(appointment));
+            });
+    }
+
+    /**
      * Get all the appointments with eager load of many-to-many relationships.
      *
      * @return the list of entities.

@@ -32,6 +32,7 @@ Companion code for the book *De cero a producción*. Each chapter ends at a Git 
 | `cap02-cli` | 2. Trabajar inteligentemente con CLI |
 | `cap03-modelo` | 3. De la idea al modelo de datos |
 | `cap04-backend` | 4. JHipster y Spring Boot (solo backend): sin turnos superpuestos y transiciones de estado |
+| `cap05-seguridad` | 5. Seguridad: roles, `/api/me/appointments`, cancelación con regla de 24 h |
 
 ## Tests
 
@@ -40,8 +41,18 @@ scripts/test/check-env.test.sh   # seconds, no Docker needed
 scripts/test/repo-modes.test.sh   # seconds: scripts are stored as executable
 scripts/test/cap02.test.sh       # about a minute, needs Docker and port 8080 free
 scripts/test/cap03.test.sh       # a few minutes, needs Docker (Testcontainers)
-(cd dentalturnos/backend && ./mvnw verify)   # chapter 4 rules: about 2 minutes, needs Docker
+(cd dentalturnos/backend && ./mvnw verify)   # chapters 4 and 5 rules: about 3 minutes, needs Docker
 ```
+
+## Roles (chapter 5)
+
+| Role | Can use |
+|---|---|
+| `ROLE_ADMIN` | the management API: patients, dentists, specialties, offices, availability slots, appointments, and `POST /api/appointments/{id}/cancel` (any time, reason required) |
+| `ROLE_PATIENT` | only `/api/me/**`: list, read, book and cancel their own appointments (cancel needs 24 h notice) |
+| `ROLE_USER` | nothing useful: self-registered accounts cannot reach clinic data |
+
+Not yet: the dentist role (it needs a Dentist-to-User link in the JDL) and checking a booking against the dentist's availability slots (chapter 6).
 
 ## Known issue: paths with spaces
 

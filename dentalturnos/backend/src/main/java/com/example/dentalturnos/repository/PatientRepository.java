@@ -17,6 +17,8 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
     @Query("select patient from Patient patient where patient.user.login = ?#{authentication.name}")
     List<Patient> findByUserIsCurrentUser();
 
+    Optional<Patient> findOneByUserLogin(String login);
+
     default Optional<Patient> findOneWithEagerRelationships(Long id) {
         return this.findOneWithToOneRelationships(id);
     }

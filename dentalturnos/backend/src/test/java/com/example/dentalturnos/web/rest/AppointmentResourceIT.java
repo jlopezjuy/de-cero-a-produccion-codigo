@@ -45,7 +45,7 @@ import tools.jackson.databind.ObjectMapper;
 @IntegrationTest
 @ExtendWith(MockitoExtension.class)
 @AutoConfigureMockMvc
-@WithMockUser
+@WithMockUser(authorities = "ROLE_ADMIN")
 class AppointmentResourceIT {
 
     private static final Instant DEFAULT_START_AT = Instant.ofEpochMilli(0L);

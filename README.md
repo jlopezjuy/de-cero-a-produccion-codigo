@@ -35,6 +35,7 @@ Companion code for the book *De cero a producción*. Each chapter ends at a Git 
 | `cap05-seguridad` | 5. Seguridad: roles, `/api/me/appointments`, cancelación con regla de 24 h |
 | `cap06-web` | 6. Angular: agenda diaria, pacientes y disponibilidad contra la API real |
 | `cap07-mobile` | 7. Flutter: login, mis turnos, reservar y cancelar contra la API real; el backend valida que la reserva sea un horario ofrecido |
+| `cap08-ia` | 8. IA: la misma tarea con el generador (`--force` rompe el proyecto) y con un agente con `AGENTS.md` y test primero (`practice/cap08/`); los consultorios ganan una `address` opcional |
 
 ## Tests
 

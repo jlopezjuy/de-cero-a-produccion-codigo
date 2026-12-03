@@ -1,0 +1,1114 @@
+diff --git a/dentalturnos/backend/.husky/pre-commit b/dentalturnos/backend/.husky/pre-commit
+old mode 100644
+new mode 100755
+diff --git a/dentalturnos/backend/.jhipster/Office.json b/dentalturnos/backend/.jhipster/Office.json
+index 7334233..6c47a58 100644
+--- a/dentalturnos/backend/.jhipster/Office.json
++++ b/dentalturnos/backend/.jhipster/Office.json
+@@ -10,6 +10,12 @@
+       "fieldType": "String",
+       "fieldValidateRules": ["required", "unique", "maxlength"],
+       "fieldValidateRulesMaxlength": "40"
++    },
++    {
++      "fieldName": "address",
++      "fieldType": "String",
++      "fieldValidateRules": ["maxlength"],
++      "fieldValidateRulesMaxlength": "120"
+     }
+   ],
+   "name": "Office",
+diff --git a/dentalturnos/backend/.yo-rc.json b/dentalturnos/backend/.yo-rc.json
+index cae4f4e..d0ea666 100644
+--- a/dentalturnos/backend/.yo-rc.json
++++ b/dentalturnos/backend/.yo-rc.json
+@@ -6,6 +6,7 @@
+     "buildTool": "maven",
+     "creationTimestamp": 1702696568993,
+     "databaseType": "sql",
++    "defaultCommand": "app",
+     "devDatabaseType": "postgresql",
+     "entities": ["Patient", "Dentist", "Specialty", "Office", "AvailabilitySlot", "Appointment"],
+     "jhipsterVersion": "9.4.0",
+@@ -15,6 +16,10 @@
+     "nativeLanguage": "es",
+     "packageName": "com.example.dentalturnos",
+     "prodDatabaseType": "postgresql",
+-    "skipClient": true
++    "promptValues": {
++      "nativeLanguage": "en"
++    },
++    "skipClient": true,
++    "skipJhipsterDependencies": true
+   }
+ }
+diff --git a/dentalturnos/backend/package.json b/dentalturnos/backend/package.json
+index 6f1d534..1359baa 100644
+--- a/dentalturnos/backend/package.json
++++ b/dentalturnos/backend/package.json
+@@ -47,7 +47,6 @@
+     "packaging": "jar"
+   },
+   "devDependencies": {
+-    "generator-jhipster": "9.4.0",
+     "husky": "9.1.7",
+     "lint-staged": "17.5.1",
+     "prettier": "3.9.6",
+diff --git a/dentalturnos/backend/pom.xml b/dentalturnos/backend/pom.xml
+index 8aadcb5..9ef61fa 100644
+--- a/dentalturnos/backend/pom.xml
++++ b/dentalturnos/backend/pom.xml
+@@ -30,8 +30,7 @@
+         <maven.compiler.source>${java.version}</maven.compiler.source>
+         <maven.compiler.target>${java.version}</maven.compiler.target>
+         <start-class>com.example.dentalturnos.DentalturnosApp</start-class>
+-        <!-- UTC keeps time-of-day columns (availability slots) from shifting with the machine zone; see StoredTimeOfDayIT. -->
+-        <argLine>-Xmx1G -Duser.timezone=UTC</argLine>
++        <argLine>-Xmx1G</argLine>
+         <m2e.apt.activation>jdt_apt</m2e.apt.activation>
+         <run.addResources>false</run.addResources>
+         <spring-boot.version>${project.parent.version}</spring-boot.version>
+diff --git a/dentalturnos/backend/src/main/docker/jib/entrypoint.sh b/dentalturnos/backend/src/main/docker/jib/entrypoint.sh
+old mode 100755
+new mode 100644
+diff --git a/dentalturnos/backend/src/main/java/com/example/dentalturnos/DentalturnosApp.java b/dentalturnos/backend/src/main/java/com/example/dentalturnos/DentalturnosApp.java
+index 67f6a83..b0ff0c3 100644
+--- a/dentalturnos/backend/src/main/java/com/example/dentalturnos/DentalturnosApp.java
++++ b/dentalturnos/backend/src/main/java/com/example/dentalturnos/DentalturnosApp.java
+@@ -8,7 +8,6 @@ import java.net.UnknownHostException;
+ import java.util.Collection;
+ import java.util.List;
+ import java.util.Optional;
+-import java.util.TimeZone;
+ import org.apache.commons.lang3.StringUtils;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+@@ -66,8 +65,6 @@ public class DentalturnosApp {
+      * @param args the command line arguments.
+      */
+     public static void main(String[] args) {
+-        // Time-of-day columns have no zone: run in UTC so they are stored and read exactly as typed (see StoredTimeOfDayIT).
+-        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+         var app = new SpringApplication(DentalturnosApp.class);
+         DefaultProfileUtil.addDefaultProfile(app);
+         Environment env = app.run(args).getEnvironment();
+diff --git a/dentalturnos/backend/src/main/java/com/example/dentalturnos/config/SecurityConfiguration.java b/dentalturnos/backend/src/main/java/com/example/dentalturnos/config/SecurityConfiguration.java
+index 35f37a3..352d687 100644
+--- a/dentalturnos/backend/src/main/java/com/example/dentalturnos/config/SecurityConfiguration.java
++++ b/dentalturnos/backend/src/main/java/com/example/dentalturnos/config/SecurityConfiguration.java
+@@ -45,15 +45,6 @@ public class SecurityConfiguration {
+                     .requestMatchers("/api/account/reset-password/init").permitAll()
+                     .requestMatchers("/api/account/reset-password/finish").permitAll()
+                     .requestMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
+-                    .requestMatchers("/api/me/**").hasAuthority(AuthoritiesConstants.PATIENT)
+-                    .requestMatchers(
+-                        "/api/patients/**",
+-                        "/api/dentists/**",
+-                        "/api/specialties/**",
+-                        "/api/offices/**",
+-                        "/api/availability-slots/**",
+-                        "/api/appointments/**"
+-                    ).hasAuthority(AuthoritiesConstants.ADMIN)
+                     .requestMatchers("/api/**").authenticated()
+                     .requestMatchers("/v3/api-docs/**").hasAuthority(AuthoritiesConstants.ADMIN)
+                     .requestMatchers("/management/health").permitAll()
+diff --git a/dentalturnos/backend/src/main/java/com/example/dentalturnos/domain/Office.java b/dentalturnos/backend/src/main/java/com/example/dentalturnos/domain/Office.java
+index 4182a33..6000c9b 100644
+--- a/dentalturnos/backend/src/main/java/com/example/dentalturnos/domain/Office.java
++++ b/dentalturnos/backend/src/main/java/com/example/dentalturnos/domain/Office.java
+@@ -30,6 +30,10 @@ public class Office implements Serializable {
+     @Column(name = "name", length = 40, nullable = false, unique = true)
+     private String name;
+ 
++    @Size(max = 120)
++    @Column(name = "address", length = 120)
++    private String address;
++
+     // jhipster-needle-entity-add-field - JHipster will add fields here
+ 
+     public Long getId() {
+@@ -58,6 +62,19 @@ public class Office implements Serializable {
+         this.name = name;
+     }
+ 
++    public String getAddress() {
++        return this.address;
++    }
++
++    public Office address(String address) {
++        this.setAddress(address);
++        return this;
++    }
++
++    public void setAddress(String address) {
++        this.address = address;
++    }
++
+     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here
+ 
+     @Override
+@@ -83,6 +100,7 @@ public class Office implements Serializable {
+         return "Office{" +
+             "id=" + getId() +
+             ", name='" + getName() + "'" +
++            ", address='" + getAddress() + "'" +
+             "}";
+     }
+ }
+diff --git a/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/AppointmentRepository.java b/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/AppointmentRepository.java
+index 73482c7..87ac5ad 100644
+--- a/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/AppointmentRepository.java
++++ b/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/AppointmentRepository.java
+@@ -1,7 +1,6 @@
+ package com.example.dentalturnos.repository;
+ 
+ import com.example.dentalturnos.domain.Appointment;
+-import java.time.Instant;
+ import java.util.List;
+ import java.util.Optional;
+ import org.springframework.data.domain.Page;
+@@ -15,10 +14,6 @@ import org.springframework.stereotype.Repository;
+  */
+ @Repository
+ public interface AppointmentRepository extends JpaRepository<Appointment, Long>, JpaSpecificationExecutor<Appointment> {
+-    Page<Appointment> findByPatientId(Long patientId, Pageable pageable);
+-
+-    Optional<Appointment> findByIdAndPatientId(Long id, Long patientId);
+-
+     default Optional<Appointment> findOneWithEagerRelationships(Long id) {
+         return this.findOneWithToOneRelationships(id);
+     }
+@@ -46,30 +41,4 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
+         "select appointment from Appointment appointment left join fetch appointment.patient left join fetch appointment.dentist left join fetch appointment.office where appointment.id =:id"
+     )
+     Optional<Appointment> findOneWithToOneRelationships(@Param("id") Long id);
+-
+-    @Query(
+-        """
+-        select a from Appointment a
+-        where a.dentist.id = :dentistId
+-          and a.status <> com.example.dentalturnos.domain.enumeration.AppointmentStatus.CANCELLED
+-          and a.startAt < :to and a.endAt > :from
+-        """
+-    )
+-    List<Appointment> findActiveBetween(@Param("dentistId") Long dentistId, @Param("from") Instant from, @Param("to") Instant to);
+-
+-    @Query(
+-        """
+-        select count(a) > 0 from Appointment a
+-        where a.dentist.id = :dentistId
+-          and a.status <> com.example.dentalturnos.domain.enumeration.AppointmentStatus.CANCELLED
+-          and a.startAt < :endAt and a.endAt > :startAt
+-          and (:excludedId is null or a.id <> :excludedId)
+-        """
+-    )
+-    boolean existsOverlapping(
+-        @Param("dentistId") Long dentistId,
+-        @Param("startAt") Instant startAt,
+-        @Param("endAt") Instant endAt,
+-        @Param("excludedId") Long excludedId
+-    );
+ }
+diff --git a/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/AvailabilitySlotRepository.java b/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/AvailabilitySlotRepository.java
+index 932d140..3feb302 100644
+--- a/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/AvailabilitySlotRepository.java
++++ b/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/AvailabilitySlotRepository.java
+@@ -14,9 +14,6 @@ import org.springframework.stereotype.Repository;
+  */
+ @Repository
+ public interface AvailabilitySlotRepository extends JpaRepository<AvailabilitySlot, Long> {
+-    @Query("select s from AvailabilitySlot s join fetch s.office where s.dentist.id = :dentistId and s.dayOfWeek = :day")
+-    List<AvailabilitySlot> findWindows(@Param("dentistId") Long dentistId, @Param("day") com.example.dentalturnos.domain.enumeration.Weekday day);
+-
+     default Optional<AvailabilitySlot> findOneWithEagerRelationships(Long id) {
+         return this.findOneWithToOneRelationships(id);
+     }
+diff --git a/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/DentistRepository.java b/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/DentistRepository.java
+index b854314..9b0b95e 100644
+--- a/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/DentistRepository.java
++++ b/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/DentistRepository.java
+@@ -6,7 +6,6 @@ import java.util.Optional;
+ import org.springframework.data.domain.Page;
+ import org.springframework.data.domain.Pageable;
+ import org.springframework.data.jpa.repository.*;
+-import org.springframework.data.repository.query.Param;
+ import org.springframework.stereotype.Repository;
+ 
+ /**
+@@ -17,15 +16,6 @@ import org.springframework.stereotype.Repository;
+  */
+ @Repository
+ public interface DentistRepository extends DentistRepositoryWithBagRelationships, JpaRepository<Dentist, Long> {
+-    @Query(
+-        """
+-        select distinct d from Dentist d left join d.specialtieses sp
+-        where d.active = true and (:specialtyId is null or sp.id = :specialtyId)
+-        order by d.lastName, d.firstName
+-        """
+-    )
+-    List<Dentist> findActive(@Param("specialtyId") Long specialtyId);
+-
+     default Optional<Dentist> findOneWithEagerRelationships(Long id) {
+         return this.fetchBagRelationships(this.findById(id));
+     }
+diff --git a/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/PatientRepository.java b/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/PatientRepository.java
+index 5650674..c0d6873 100644
+--- a/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/PatientRepository.java
++++ b/dentalturnos/backend/src/main/java/com/example/dentalturnos/repository/PatientRepository.java
+@@ -17,18 +17,6 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
+     @Query("select patient from Patient patient where patient.user.login = ?#{authentication.name}")
+     List<Patient> findByUserIsCurrentUser();
+ 
+-    Optional<Patient> findOneByUserLogin(String login);
+-
+-    /** Document number starts with the term, or last name contains it. The term must already have LIKE wildcards escaped with '\\'. */
+-    @Query(
+-        """
+-        select p from Patient p
+-        where lower(p.documentNumber) like lower(concat(:term, '%')) escape '\\'
+-           or lower(p.lastName) like lower(concat('%', :term, '%')) escape '\\'
+-        """
+-    )
+-    Page<Patient> search(@Param("term") String term, Pageable pageable);
+-
+     default Optional<Patient> findOneWithEagerRelationships(Long id) {
+         return this.findOneWithToOneRelationships(id);
+     }
+diff --git a/dentalturnos/backend/src/main/java/com/example/dentalturnos/security/AuthoritiesConstants.java b/dentalturnos/backend/src/main/java/com/example/dentalturnos/security/AuthoritiesConstants.java
+index 5401b39..ba0b865 100644
+--- a/dentalturnos/backend/src/main/java/com/example/dentalturnos/security/AuthoritiesConstants.java
++++ b/dentalturnos/backend/src/main/java/com/example/dentalturnos/security/AuthoritiesConstants.java
+@@ -9,8 +9,6 @@ public final class AuthoritiesConstants {
+ 
+     public static final String USER = "ROLE_USER";
+ 
+-    public static final String PATIENT = "ROLE_PATIENT";
+-
+     public static final String ANONYMOUS = "ROLE_ANONYMOUS";
+ 
+     private AuthoritiesConstants() {}
+diff --git a/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/AppointmentService.java b/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/AppointmentService.java
+index 6e62ced..16f2bdc 100644
+--- a/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/AppointmentService.java
++++ b/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/AppointmentService.java
+@@ -1,20 +1,12 @@
+ package com.example.dentalturnos.service;
+ 
+ import com.example.dentalturnos.domain.Appointment;
+-import com.example.dentalturnos.domain.Dentist;
+-import com.example.dentalturnos.domain.Office;
+-import com.example.dentalturnos.domain.Patient;
+-import com.example.dentalturnos.domain.enumeration.AppointmentStatus;
+ import com.example.dentalturnos.repository.AppointmentRepository;
+ import com.example.dentalturnos.service.dto.AppointmentDTO;
+ import com.example.dentalturnos.service.mapper.AppointmentMapper;
+-import jakarta.persistence.EntityManager;
+-import java.sql.SQLException;
+ import java.util.Optional;
+-import java.util.function.Supplier;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+-import org.springframework.dao.DataIntegrityViolationException;
+ import org.springframework.data.domain.Page;
+ import org.springframework.data.domain.Pageable;
+ import org.springframework.stereotype.Service;
+@@ -29,22 +21,13 @@ public class AppointmentService {
+ 
+     private static final Logger LOG = LoggerFactory.getLogger(AppointmentService.class);
+ 
+-    /** Name of the PostgreSQL exclusion constraint created by the Liquibase changeset 20261203120000_appointment_no_overlap. */
+-    static final String OVERLAP_CONSTRAINT = "appointment_no_overlap";
+-
+-    /** PostgreSQL SQL state for exclusion_violation. */
+-    private static final String EXCLUSION_VIOLATION = "23P01";
+-
+     private final AppointmentRepository appointmentRepository;
+ 
+     private final AppointmentMapper appointmentMapper;
+ 
+-    private final EntityManager entityManager;
+-
+-    public AppointmentService(AppointmentRepository appointmentRepository, AppointmentMapper appointmentMapper, EntityManager entityManager) {
++    public AppointmentService(AppointmentRepository appointmentRepository, AppointmentMapper appointmentMapper) {
+         this.appointmentRepository = appointmentRepository;
+         this.appointmentMapper = appointmentMapper;
+-        this.entityManager = entityManager;
+     }
+ 
+     /**
+@@ -55,29 +38,9 @@ public class AppointmentService {
+      */
+     public AppointmentDTO save(AppointmentDTO appointmentDTO) {
+         LOG.debug("Request to save Appointment : {}", appointmentDTO);
+-        return reportingOverlaps(() -> {
+-            Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
+-            validateTimeSlot(appointment);
+-            attachReferences(appointment);
+-            return appointmentMapper.toDto(appointmentRepository.saveAndFlush(appointment));
+-        });
+-    }
+-
+-    /**
+-     * The mapper builds the patient, dentist and office as stubs that carry only an id. Persisting a new appointment keeps
+-     * those stubs, so the response would show them with every other field empty. Replacing them with managed references
+-     * makes the response carry the real names.
+-     */
+-    private void attachReferences(Appointment appointment) {
+-        if (appointment.getPatient() != null && appointment.getPatient().getId() != null) {
+-            appointment.setPatient(entityManager.getReference(Patient.class, appointment.getPatient().getId()));
+-        }
+-        if (appointment.getDentist() != null && appointment.getDentist().getId() != null) {
+-            appointment.setDentist(entityManager.getReference(Dentist.class, appointment.getDentist().getId()));
+-        }
+-        if (appointment.getOffice() != null && appointment.getOffice().getId() != null) {
+-            appointment.setOffice(entityManager.getReference(Office.class, appointment.getOffice().getId()));
+-        }
++        Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
++        appointment = appointmentRepository.save(appointment);
++        return appointmentMapper.toDto(appointment);
+     }
+ 
+     /**
+@@ -88,14 +51,9 @@ public class AppointmentService {
+      */
+     public AppointmentDTO update(AppointmentDTO appointmentDTO) {
+         LOG.debug("Request to update Appointment : {}", appointmentDTO);
+-        return reportingOverlaps(() -> {
+-            Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
+-            appointmentRepository
+-                .findById(appointmentDTO.getId())
+-                .ifPresent(stored -> AppointmentStatusTransitions.requireAllowed(stored.getStatus(), appointment.getStatus()));
+-            validateTimeSlot(appointment);
+-            return appointmentMapper.toDto(appointmentRepository.saveAndFlush(appointment));
+-        });
++        Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
++        appointment = appointmentRepository.save(appointment);
++        return appointmentMapper.toDto(appointment);
+     }
+ 
+     /**
+@@ -107,39 +65,15 @@ public class AppointmentService {
+     public Optional<AppointmentDTO> partialUpdate(AppointmentDTO appointmentDTO) {
+         LOG.debug("Request to partially update Appointment : {}", appointmentDTO);
+ 
+-        return reportingOverlaps(() ->
+-            appointmentRepository
+-                .findById(appointmentDTO.getId())
+-                .map(existingAppointment -> {
+-                    AppointmentStatus previousStatus = existingAppointment.getStatus();
+-                    appointmentMapper.partialUpdate(existingAppointment, appointmentDTO);
+-                    AppointmentStatusTransitions.requireAllowed(previousStatus, existingAppointment.getStatus());
+-                    validateTimeSlot(existingAppointment);
+-
+-                    return existingAppointment;
+-                })
+-                .map(appointmentRepository::saveAndFlush)
+-                .map(appointmentMapper::toDto)
+-        );
+-    }
+-
+-    /**
+-     * Cancel an appointment and record why. Follows the same status rules as any other change (RF6).
+-     *
+-     * @param id the id of the appointment.
+-     * @param reason why it is cancelled.
+-     * @return the cancelled appointment, or empty when it does not exist.
+-     */
+-    public Optional<AppointmentDTO> cancel(Long id, String reason) {
+-        LOG.debug("Request to cancel Appointment : {}", id);
+         return appointmentRepository
+-            .findById(id)
+-            .map(appointment -> {
+-                AppointmentStatusTransitions.requireAllowed(appointment.getStatus(), AppointmentStatus.CANCELLED);
+-                appointment.setStatus(AppointmentStatus.CANCELLED);
+-                appointment.setCancelReason(reason);
+-                return appointmentMapper.toDto(appointmentRepository.saveAndFlush(appointment));
+-            });
++            .findById(appointmentDTO.getId())
++            .map(existingAppointment -> {
++                appointmentMapper.partialUpdate(existingAppointment, appointmentDTO);
++
++                return existingAppointment;
++            })
++            .map(appointmentRepository::save)
++            .map(appointmentMapper::toDto);
+     }
+ 
+     /**
+@@ -172,57 +106,4 @@ public class AppointmentService {
+         LOG.debug("Request to delete Appointment : {}", id);
+         appointmentRepository.deleteById(id);
+     }
+-
+-    /**
+-     * Rejects the appointment when the dentist already has an active one in the same time range.
+-     * The database enforces the same rule (constraint appointment_no_overlap); this check
+-     * returns a clear 409 response before reaching it.
+-     */
+-    /**
+-     * The service check catches the common case with a clear error. When two requests pass it at the same time, or when
+-     * a query flushes a change before the check finishes, PostgreSQL rejects the row: report that as the same conflict.
+-     */
+-    private <T> T reportingOverlaps(Supplier<T> action) {
+-        try {
+-            return action.get();
+-        } catch (DataIntegrityViolationException e) {
+-            if (violatesOverlapConstraint(e)) {
+-                throw new AppointmentOverlapException();
+-            }
+-            throw e;
+-        }
+-    }
+-
+-    private static boolean violatesOverlapConstraint(Throwable error) {
+-        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+-            // Hibernate does not extract the constraint name for PostgreSQL exclusion violations, so read the SQL state and message.
+-            if (
+-                cause instanceof SQLException sql &&
+-                EXCLUSION_VIOLATION.equals(sql.getSQLState()) &&
+-                sql.getMessage() != null &&
+-                sql.getMessage().contains('"' + OVERLAP_CONSTRAINT + '"')
+-            ) {
+-                return true;
+-            }
+-        }
+-        return false;
+-    }
+-
+-    private void validateTimeSlot(Appointment appointment) {
+-        if (appointment.getEndAt().isBefore(appointment.getStartAt())) {
+-            throw new InvalidTimeRangeException();
+-        }
+-        if (appointment.getStatus() == AppointmentStatus.CANCELLED || appointment.getDentist() == null) {
+-            return;
+-        }
+-        boolean overlaps = appointmentRepository.existsOverlapping(
+-            appointment.getDentist().getId(),
+-            appointment.getStartAt(),
+-            appointment.getEndAt(),
+-            appointment.getId()
+-        );
+-        if (overlaps) {
+-            throw new AppointmentOverlapException();
+-        }
+-    }
+ }
+diff --git a/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/AvailabilitySlotService.java b/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/AvailabilitySlotService.java
+index 41f33ea..37e65d9 100644
+--- a/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/AvailabilitySlotService.java
++++ b/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/AvailabilitySlotService.java
+@@ -40,7 +40,6 @@ public class AvailabilitySlotService {
+     public AvailabilitySlotDTO save(AvailabilitySlotDTO availabilitySlotDTO) {
+         LOG.debug("Request to save AvailabilitySlot : {}", availabilitySlotDTO);
+         AvailabilitySlot availabilitySlot = availabilitySlotMapper.toEntity(availabilitySlotDTO);
+-        requireEndAfterStart(availabilitySlot);
+         availabilitySlot = availabilitySlotRepository.save(availabilitySlot);
+         return availabilitySlotMapper.toDto(availabilitySlot);
+     }
+@@ -54,7 +53,6 @@ public class AvailabilitySlotService {
+     public AvailabilitySlotDTO update(AvailabilitySlotDTO availabilitySlotDTO) {
+         LOG.debug("Request to update AvailabilitySlot : {}", availabilitySlotDTO);
+         AvailabilitySlot availabilitySlot = availabilitySlotMapper.toEntity(availabilitySlotDTO);
+-        requireEndAfterStart(availabilitySlot);
+         availabilitySlot = availabilitySlotRepository.save(availabilitySlot);
+         return availabilitySlotMapper.toDto(availabilitySlot);
+     }
+@@ -72,7 +70,6 @@ public class AvailabilitySlotService {
+             .findById(availabilitySlotDTO.getId())
+             .map(existingAvailabilitySlot -> {
+                 availabilitySlotMapper.partialUpdate(existingAvailabilitySlot, availabilitySlotDTO);
+-                requireEndAfterStart(existingAvailabilitySlot);
+ 
+                 return existingAvailabilitySlot;
+             })
+@@ -129,11 +126,4 @@ public class AvailabilitySlotService {
+         LOG.debug("Request to delete AvailabilitySlot : {}", id);
+         availabilitySlotRepository.deleteById(id);
+     }
+-
+-    /** The JDL cannot compare two fields, so the rule lives here. A slot needs a positive duration. */
+-    private static void requireEndAfterStart(AvailabilitySlot slot) {
+-        if (!slot.getEndTime().isAfter(slot.getStartTime())) {
+-            throw new InvalidTimeRangeException("End time must be after start time");
+-        }
+-    }
+ }
+diff --git a/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/dto/OfficeDTO.java b/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/dto/OfficeDTO.java
+index 5e66297..d5d9aa9 100644
+--- a/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/dto/OfficeDTO.java
++++ b/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/dto/OfficeDTO.java
+@@ -16,6 +16,9 @@ public class OfficeDTO implements Serializable {
+     @Size(max = 40)
+     private String name;
+ 
++    @Size(max = 120)
++    private String address;
++
+     public Long getId() {
+         return id;
+     }
+@@ -32,6 +35,14 @@ public class OfficeDTO implements Serializable {
+         this.name = name;
+     }
+ 
++    public String getAddress() {
++        return address;
++    }
++
++    public void setAddress(String address) {
++        this.address = address;
++    }
++
+     @Override
+     public boolean equals(Object o) {
+         if (this == o) {
+@@ -59,6 +70,7 @@ public class OfficeDTO implements Serializable {
+         return "OfficeDTO{" +
+             "id=" + getId() +
+             ", name='" + getName() + "'" +
++            ", address='" + getAddress() + "'" +
+             "}";
+     }
+ }
+diff --git a/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/mapper/AppointmentMapper.java b/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/mapper/AppointmentMapper.java
+index 396a6a4..83a5dfd 100644
+--- a/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/mapper/AppointmentMapper.java
++++ b/dentalturnos/backend/src/main/java/com/example/dentalturnos/service/mapper/AppointmentMapper.java
+@@ -24,14 +24,11 @@ public interface AppointmentMapper extends EntityMapper<AppointmentDTO, Appointm
+     @BeanMapping(ignoreByDefault = true)
+     @Mapping(target = "id", source = "id")
+     @Mapping(target = "documentNumber", source = "documentNumber")
+-    @Mapping(target = "firstName", source = "firstName")
+-    @Mapping(target = "lastName", source = "lastName")
+     PatientDTO toDtoPatientDocumentNumber(Patient patient);
+ 
+     @Named("dentistLastName")
+     @BeanMapping(ignoreByDefault = true)
+     @Mapping(target = "id", source = "id")
+-    @Mapping(target = "firstName", source = "firstName")
+     @Mapping(target = "lastName", source = "lastName")
+     DentistDTO toDtoDentistLastName(Dentist dentist);
+ 
+diff --git a/dentalturnos/backend/src/main/java/com/example/dentalturnos/web/rest/errors/ExceptionTranslator.java b/dentalturnos/backend/src/main/java/com/example/dentalturnos/web/rest/errors/ExceptionTranslator.java
+index 6009a18..c972cd0 100644
+--- a/dentalturnos/backend/src/main/java/com/example/dentalturnos/web/rest/errors/ExceptionTranslator.java
++++ b/dentalturnos/backend/src/main/java/com/example/dentalturnos/web/rest/errors/ExceptionTranslator.java
+@@ -98,34 +98,6 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
+             ex instanceof com.example.dentalturnos.service.InvalidPasswordException
+         ) return (ProblemDetailWithCause) new InvalidPasswordException().getBody();
+ 
+-        if (
+-            ex instanceof com.example.dentalturnos.service.AppointmentOverlapException
+-        ) return (ProblemDetailWithCause) new AppointmentConflictException().getBody();
+-        if (ex instanceof com.example.dentalturnos.service.InvalidStatusTransitionException) return (ProblemDetailWithCause) new BadRequestAlertException(
+-            ex.getMessage(),
+-            "appointment",
+-            "invalidstatustransition"
+-        ).getBody();
+-        if (ex instanceof com.example.dentalturnos.service.CancellationTooLateException) return (ProblemDetailWithCause) new BadRequestAlertException(
+-            ex.getMessage(),
+-            "appointment",
+-            "cancellationtoolate"
+-        ).getBody();
+-        if (ex instanceof com.example.dentalturnos.service.UnknownBookingReferenceException) return (ProblemDetailWithCause) new BadRequestAlertException(
+-            ex.getMessage(),
+-            "appointment",
+-            "unknownreference"
+-        ).getBody();
+-        if (ex instanceof com.example.dentalturnos.service.SlotNotAvailableException) return (ProblemDetailWithCause) new BadRequestAlertException(
+-            ex.getMessage(),
+-            "appointment",
+-            "slotnotavailable"
+-        ).getBody();
+-        if (ex instanceof com.example.dentalturnos.service.InvalidTimeRangeException) return (ProblemDetailWithCause) new BadRequestAlertException(
+-            ex.getMessage(),
+-            "appointment",
+-            "invalidtimerange"
+-        ).getBody();
+         if (
+             ex instanceof ErrorResponseException exp && exp.getBody() instanceof ProblemDetailWithCause problemDetailWithCause
+         ) return problemDetailWithCause;
+diff --git a/dentalturnos/backend/src/main/resources/config/application.yml b/dentalturnos/backend/src/main/resources/config/application.yml
+index 90784fb..0f09f8a 100644
+--- a/dentalturnos/backend/src/main/resources/config/application.yml
++++ b/dentalturnos/backend/src/main/resources/config/application.yml
+@@ -175,8 +175,6 @@ server:
+ 
+ springdoc:
+   show-actuator: true
+-  # Every JSON endpoint declares application/json; without it generated clients treat responses as binary (`*/*`).
+-  default-produces-media-type: application/json
+ 
+ # Properties to be exposed on the /info management endpoint
+ info:
+diff --git a/dentalturnos/backend/src/main/resources/config/liquibase/changelog/20231216032008_added_entity_Office.xml b/dentalturnos/backend/src/main/resources/config/liquibase/changelog/20231216032008_added_entity_Office.xml
+index 971c172..79781a3 100644
+--- a/dentalturnos/backend/src/main/resources/config/liquibase/changelog/20231216032008_added_entity_Office.xml
++++ b/dentalturnos/backend/src/main/resources/config/liquibase/changelog/20231216032008_added_entity_Office.xml
+@@ -17,6 +17,9 @@
+             <column name="name" type="varchar(40)">
+                 <constraints nullable="false" unique="true" uniqueConstraintName="ux_office__name" />
+             </column>
++            <column name="address" type="varchar(120)">
++                <constraints nullable="true" />
++            </column>
+             <!-- jhipster-needle-liquibase-add-column - JHipster will add columns here -->
+         </createTable>
+     </changeSet>
+@@ -40,6 +43,7 @@
+                   usePreparedStatements="true">
+             <column name="id" type="numeric"/>
+             <column name="name" type="string"/>
++            <column name="address" type="string"/>
+             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
+         </loadData>
+     </changeSet>
+diff --git a/dentalturnos/backend/src/main/resources/config/liquibase/fake-data/appointment.csv b/dentalturnos/backend/src/main/resources/config/liquibase/fake-data/appointment.csv
+index e25cf8a..bbc0daa 100644
+--- a/dentalturnos/backend/src/main/resources/config/liquibase/fake-data/appointment.csv
++++ b/dentalturnos/backend/src/main/resources/config/liquibase/fake-data/appointment.csv
+@@ -1,31 +1,31 @@
+ id;start_at;end_at;status;reason;cancel_reason;patient_id;dentist_id;office_id
+-1;2023-12-15T23:30:06;2023-12-16T00:00:06;CONFIRMED;old-fashioned;decryption anti grumpy;1;1;1
+-2;2023-12-15T16:00:15;2023-12-15T16:30:15;CONFIRMED;so on;considering dislocate;2;2;2
+-3;2023-12-15T12:12:28;2023-12-15T12:42:28;BOOKED;out equal;usefully so;3;3;3
+-4;2023-12-16T01:53:23;2023-12-16T02:23:23;COMPLETED;whoa stuff dead;consequently zebra after;4;4;4
+-5;2023-12-15T16:13:56;2023-12-15T16:43:56;BOOKED;via unknown;geez;5;5;5
+-6;2023-12-15T19:34:56;2023-12-15T20:04:56;CANCELLED;coolly;astride whereas;6;6;6
+-7;2023-12-15T03:44:32;2023-12-15T04:14:32;BOOKED;scram certify gah;rear confide ready;7;7;7
+-8;2023-12-15T13:03:25;2023-12-15T13:33:25;BOOKED;furthermore familiar ugh;naturally um through;8;8;8
+-9;2023-12-15T07:35:37;2023-12-15T08:05:37;CONFIRMED;supposing why;gadzooks relaunch;9;9;9
+-10;2023-12-16T03:08:44;2023-12-16T03:38:44;CONFIRMED;beloved rich gloom;necklace which;10;10;10
+-11;2023-12-16T02:55:24;2023-12-16T03:25:24;BOOKED;boohoo;qua what zowie;11;11;11
+-12;2023-12-16T00:45:30;2023-12-16T01:15:30;COMPLETED;famously what;a;12;12;12
+-13;2023-12-15T16:53:19;2023-12-15T17:23:19;BOOKED;rosemary against;accredit as intrepid;13;13;13
+-14;2023-12-16T00:18:48;2023-12-16T00:48:48;CONFIRMED;accidentally beard;shy pine lampoon;14;14;14
+-15;2023-12-15T09:41:23;2023-12-15T10:11:23;COMPLETED;excluding until straw;while;15;15;15
+-16;2023-12-15T12:52:42;2023-12-15T13:22:42;CONFIRMED;an mortally beyond;after;16;16;16
+-17;2023-12-15T21:59:32;2023-12-15T22:29:32;CANCELLED;ghost now aware;hence an admonish;17;17;17
+-18;2023-12-15T17:27:00;2023-12-15T17:57:00;CONFIRMED;while uh-huh belabor;memorise versus;18;18;18
+-19;2023-12-15T09:59:40;2023-12-15T10:29:40;COMPLETED;whereas;cannibalise but meh;19;19;19
+-20;2023-12-15T20:44:35;2023-12-15T21:14:35;CONFIRMED;colorfully gosh undergo;conjecture however inasmuch;20;20;20
+-21;2023-12-15T05:14:09;2023-12-15T05:44:09;NO_SHOW;not brr;amidst reproach;21;21;21
+-22;2023-12-15T22:14:02;2023-12-15T22:44:02;CANCELLED;disinherit chime;possible;22;22;22
+-23;2023-12-15T03:48:32;2023-12-15T04:18:32;BOOKED;whitewash;beloved afore;23;23;23
+-24;2023-12-15T17:18:29;2023-12-15T17:48:29;COMPLETED;annually strictly;retract;24;24;24
+-25;2023-12-16T00:51:41;2023-12-16T01:21:41;COMPLETED;gradient;memorise oof;25;25;25
+-26;2023-12-15T07:09:45;2023-12-15T07:39:45;CONFIRMED;solder tune plus;gah;26;26;26
+-27;2023-12-15T09:33:00;2023-12-15T10:03:00;NO_SHOW;helpful sedately tightly;repeatedly with;27;27;27
+-28;2023-12-16T01:57:08;2023-12-16T02:27:08;COMPLETED;however incline capitalise;knuckle;28;28;28
+-29;2023-12-15T05:24:16;2023-12-15T05:54:16;CANCELLED;down pave;that;29;29;29
+-30;2023-12-16T03:17:45;2023-12-16T03:47:45;CONFIRMED;climb near modulo;madly;30;30;30
++1;2023-12-15T23:30:06;2023-12-15T15:06:19;CONFIRMED;old-fashioned;decryption anti grumpy;1;1;1
++2;2023-12-15T16:00:15;2023-12-15T08:36:23;CONFIRMED;so on;considering dislocate;2;2;2
++3;2023-12-15T12:12:28;2023-12-16T02:01:59;BOOKED;out equal;usefully so;3;3;3
++4;2023-12-16T01:53:23;2023-12-15T23:21:25;COMPLETED;whoa stuff dead;consequently zebra after;4;4;4
++5;2023-12-15T16:13:56;2023-12-15T06:02:25;BOOKED;via unknown;geez;5;5;5
++6;2023-12-15T19:34:56;2023-12-15T13:39:27;CANCELLED;coolly;astride whereas;6;6;6
++7;2023-12-15T03:44:32;2023-12-15T19:04:19;BOOKED;scram certify gah;rear confide ready;7;7;7
++8;2023-12-15T13:03:25;2023-12-15T13:04:39;BOOKED;furthermore familiar ugh;naturally um through;8;8;8
++9;2023-12-15T07:35:37;2023-12-16T01:26:49;CONFIRMED;supposing why;gadzooks relaunch;9;9;9
++10;2023-12-16T03:08:44;2023-12-15T05:02:07;CONFIRMED;beloved rich gloom;necklace which;10;10;10
++11;2023-12-16T02:55:24;2023-12-16T02:44:57;BOOKED;boohoo;qua what zowie;11;11;11
++12;2023-12-16T00:45:30;2023-12-15T17:15:22;COMPLETED;famously what;a;12;12;12
++13;2023-12-15T16:53:19;2023-12-15T21:57:17;BOOKED;rosemary against;accredit as intrepid;13;13;13
++14;2023-12-16T00:18:48;2023-12-15T08:19:24;CONFIRMED;accidentally beard;shy pine lampoon;14;14;14
++15;2023-12-15T09:41:23;2023-12-16T02:28:11;COMPLETED;excluding until straw;while;15;15;15
++16;2023-12-15T12:52:42;2023-12-15T06:57:45;CONFIRMED;an mortally beyond;after;16;16;16
++17;2023-12-15T21:59:32;2023-12-15T17:29:01;CANCELLED;ghost now aware;hence an admonish;17;17;17
++18;2023-12-15T17:27:00;2023-12-15T20:51:35;CONFIRMED;while uh-huh belabor;memorise versus;18;18;18
++19;2023-12-15T09:59:40;2023-12-15T03:58:34;COMPLETED;whereas;cannibalise but meh;19;19;19
++20;2023-12-15T20:44:35;2023-12-15T10:47:09;CONFIRMED;colorfully gosh undergo;conjecture however inasmuch;20;20;20
++21;2023-12-15T05:14:09;2023-12-15T19:36:10;NO_SHOW;not brr;amidst reproach;21;21;21
++22;2023-12-15T22:14:02;2023-12-15T18:39:10;CANCELLED;disinherit chime;possible;22;22;22
++23;2023-12-15T03:48:32;2023-12-15T05:14:16;BOOKED;whitewash;beloved afore;23;23;23
++24;2023-12-15T17:18:29;2023-12-15T12:54:45;COMPLETED;annually strictly;retract;24;24;24
++25;2023-12-16T00:51:41;2023-12-15T13:18:04;COMPLETED;gradient;memorise oof;25;25;25
++26;2023-12-15T07:09:45;2023-12-15T03:26:35;CONFIRMED;solder tune plus;gah;26;26;26
++27;2023-12-15T09:33:00;2023-12-16T02:08:54;NO_SHOW;helpful sedately tightly;repeatedly with;27;27;27
++28;2023-12-16T01:57:08;2023-12-15T22:32:09;COMPLETED;however incline capitalise;knuckle;28;28;28
++29;2023-12-15T05:24:16;2023-12-16T00:40:17;CANCELLED;down pave;that;29;29;29
++30;2023-12-16T03:17:45;2023-12-15T10:55:42;CONFIRMED;climb near modulo;madly;30;30;30
+diff --git a/dentalturnos/backend/src/main/resources/config/liquibase/fake-data/availability_slot.csv b/dentalturnos/backend/src/main/resources/config/liquibase/fake-data/availability_slot.csv
+index eddc9be..805f32d 100644
+--- a/dentalturnos/backend/src/main/resources/config/liquibase/fake-data/availability_slot.csv
++++ b/dentalturnos/backend/src/main/resources/config/liquibase/fake-data/availability_slot.csv
+@@ -1,31 +1,31 @@
+ id;day_of_week;start_time;end_time;slot_minutes;dentist_id;office_id
+-1;MONDAY;08:00:00;12:00:00;20;1;1
+-2;TUESDAY;08:00:00;12:00:00;30;2;2
+-3;WEDNESDAY;08:00:00;12:00:00;30;3;3
+-4;THURSDAY;08:00:00;12:00:00;20;4;4
+-5;FRIDAY;08:00:00;12:00:00;30;5;5
+-6;SATURDAY;08:00:00;12:00:00;30;6;6
+-7;MONDAY;14:00:00;18:00:00;20;7;7
+-8;TUESDAY;14:00:00;18:00:00;30;8;8
+-9;WEDNESDAY;14:00:00;18:00:00;30;9;9
+-10;THURSDAY;14:00:00;18:00:00;20;10;10
+-11;FRIDAY;14:00:00;18:00:00;30;11;1
+-12;SATURDAY;14:00:00;18:00:00;30;12;2
+-13;MONDAY;08:00:00;12:00:00;20;13;3
+-14;TUESDAY;08:00:00;12:00:00;30;14;4
+-15;WEDNESDAY;08:00:00;12:00:00;30;15;5
+-16;THURSDAY;08:00:00;12:00:00;20;16;6
+-17;FRIDAY;08:00:00;12:00:00;30;17;7
+-18;SATURDAY;08:00:00;12:00:00;30;18;8
+-19;MONDAY;14:00:00;18:00:00;20;19;9
+-20;TUESDAY;14:00:00;18:00:00;30;20;10
+-21;WEDNESDAY;14:00:00;18:00:00;30;21;1
+-22;THURSDAY;14:00:00;18:00:00;20;22;2
+-23;FRIDAY;14:00:00;18:00:00;30;23;3
+-24;SATURDAY;14:00:00;18:00:00;30;24;4
+-25;MONDAY;08:00:00;12:00:00;20;25;5
+-26;TUESDAY;08:00:00;12:00:00;30;26;6
+-27;WEDNESDAY;08:00:00;12:00:00;30;27;7
+-28;THURSDAY;08:00:00;12:00:00;20;28;8
+-29;FRIDAY;08:00:00;12:00:00;30;29;9
+-30;SATURDAY;08:00:00;12:00:00;30;30;10
++1;FRIDAY;01:36:00;23:50:00;102;1;1
++2;SATURDAY;05:30:00;02:37:00;31;2;2
++3;SUNDAY;21:43:00;02:53:00;113;3;3
++4;SUNDAY;05:45:00;16:41:00;106;4;4
++5;TUESDAY;21:55:00;01:15:00;106;5;5
++6;THURSDAY;08:22:00;13:27:00;32;6;6
++7;FRIDAY;13:48:00;17:51:00;16;7;7
++8;FRIDAY;08:17:00;22:53:00;17;8;8
++9;FRIDAY;23:23:00;17:42:00;64;9;9
++10;THURSDAY;09:09:00;09:41:00;57;10;10
++11;SATURDAY;06:30:00;10:27:00;61;11;11
++12;SATURDAY;17:03:00;21:25:00;120;12;12
++13;SATURDAY;05:37:00;15:37:00;81;13;13
++14;WEDNESDAY;20:54:00;04:19:00;91;14;14
++15;SUNDAY;01:44:00;06:04:00;14;15;15
++16;SATURDAY;19:19:00;01:19:00;72;16;16
++17;TUESDAY;01:09:00;20:17:00;54;17;17
++18;TUESDAY;23:34:00;04:17:00;92;18;18
++19;MONDAY;12:21:00;04:45:00;32;19;19
++20;WEDNESDAY;03:28:00;00:27:00;106;20;20
++21;SATURDAY;23:43:00;07:11:00;65;21;21
++22;SUNDAY;18:48:00;03:52:00;63;22;22
++23;TUESDAY;00:32:00;01:00:00;106;23;23
++24;FRIDAY;21:18:00;20:11:00;61;24;24
++25;SUNDAY;08:09:00;22:21:00;48;25;25
++26;TUESDAY;19:30:00;13:06:00;48;26;26
++27;FRIDAY;03:42:00;20:24:00;75;27;27
++28;TUESDAY;15:41:00;02:15:00;87;28;28
++29;MONDAY;04:23:00;21:11:00;23;29;29
++30;FRIDAY;22:53:00;08:01:00;73;30;30
+diff --git a/dentalturnos/backend/src/main/resources/config/liquibase/fake-data/office.csv b/dentalturnos/backend/src/main/resources/config/liquibase/fake-data/office.csv
+index 43732df..d274004 100644
+--- a/dentalturnos/backend/src/main/resources/config/liquibase/fake-data/office.csv
++++ b/dentalturnos/backend/src/main/resources/config/liquibase/fake-data/office.csv
+@@ -1,31 +1,31 @@
+-id;name
+-1;wrong
+-2;modulo
+-3;gigantic
+-4;yearly since
+-5;celebrate boss
+-6;yuck friendly
+-7;phooey ew ignite
+-8;indeed between
+-9;approach expert
+-10;co-producer rigidly mmm
+-11;justly
+-12;aside downshift that
+-13;but ew
+-14;card accountability
+-15;circular given honestly
+-16;beautifully
+-17;petty whose righteously
+-18;inspect overvalue because
+-19;rotten searchingly curl
+-20;angrily rust boo
+-21;including
+-22;phew
+-23;blah
+-24;yowza
+-25;whereas
+-26;towards broadside jealously
+-27;trash
+-28;as fess
+-29;inexperienced mechanically
+-30;heating whoa
++id;name;address
++1;wrong;modulo
++2;gigantic;yearly since
++3;celebrate boss;yuck friendly
++4;phooey ew ignite;indeed between
++5;approach expert;co-producer rigidly mmm
++6;justly;aside downshift that
++7;but ew;card accountability
++8;circular given honestly;beautifully
++9;petty whose righteously;inspect overvalue because
++10;rotten searchingly curl;angrily rust boo
++11;including;phew
++12;blah;yowza
++13;whereas;towards broadside jealously
++14;trash;as fess
++15;inexperienced mechanically;heating whoa
++16;dual;indeed
++17;qua;tomb
++18;unzip;pish
++19;selfishly;upon taxicab um
++20;soon rundown nicely;oh
++21;psst even;wherever whenever
++22;hmph perfectly till;boohoo within
++23;goodwill kielbasa;unlike
++24;cripple mutate pro;wherever authorized circulate
++25;impolite;oof
++26;phooey;violently whenever
++27;supplier;blah
++28;brave bah;er
++29;cappelletti to eek;settle after gee
++30;as apropos as;worth
+diff --git a/dentalturnos/backend/src/main/resources/config/liquibase/master.xml b/dentalturnos/backend/src/main/resources/config/liquibase/master.xml
+index 2dbf120..942f5a2 100644
+--- a/dentalturnos/backend/src/main/resources/config/liquibase/master.xml
++++ b/dentalturnos/backend/src/main/resources/config/liquibase/master.xml
+@@ -18,9 +18,6 @@
+     <include file="config/liquibase/changelog/20231216032008_added_entity_Office.xml" relativeToChangelogFile="false"/>
+     <include file="config/liquibase/changelog/20231216032108_added_entity_AvailabilitySlot.xml" relativeToChangelogFile="false"/>
+     <include file="config/liquibase/changelog/20231216032208_added_entity_Appointment.xml" relativeToChangelogFile="false"/>
+-    <include file="config/liquibase/changelog/20261203120000_appointment_no_overlap.xml" relativeToChangelogFile="false"/>
+-    <include file="config/liquibase/changelog/20261204100000_patient_role.xml" relativeToChangelogFile="false"/>
+-    <include file="config/liquibase/changelog/20261204110000_patient_user_unique.xml" relativeToChangelogFile="false"/>
+     <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
+     <include file="config/liquibase/changelog/20231216031708_added_entity_constraints_Patient.xml" relativeToChangelogFile="false"/>
+     <include file="config/liquibase/changelog/20231216031808_added_entity_constraints_Dentist.xml" relativeToChangelogFile="false"/>
+diff --git a/dentalturnos/backend/src/test/java/com/example/dentalturnos/domain/OfficeAsserts.java b/dentalturnos/backend/src/test/java/com/example/dentalturnos/domain/OfficeAsserts.java
+index 7866b24..7e6f78a 100644
+--- a/dentalturnos/backend/src/test/java/com/example/dentalturnos/domain/OfficeAsserts.java
++++ b/dentalturnos/backend/src/test/java/com/example/dentalturnos/domain/OfficeAsserts.java
+@@ -47,7 +47,8 @@ public class OfficeAsserts {
+     public static void assertOfficeUpdatableFieldsEquals(Office expected, Office actual) {
+         assertThat(actual)
+             .as("Verify Office relevant properties")
+-            .satisfies(a -> assertThat(a.getName()).as("check name").isEqualTo(expected.getName()));
++            .satisfies(a -> assertThat(a.getName()).as("check name").isEqualTo(expected.getName()))
++            .satisfies(a -> assertThat(a.getAddress()).as("check address").isEqualTo(expected.getAddress()));
+     }
+ 
+     /**
+diff --git a/dentalturnos/backend/src/test/java/com/example/dentalturnos/domain/OfficeTestSamples.java b/dentalturnos/backend/src/test/java/com/example/dentalturnos/domain/OfficeTestSamples.java
+index 5b233a4..3ccdd7d 100644
+--- a/dentalturnos/backend/src/test/java/com/example/dentalturnos/domain/OfficeTestSamples.java
++++ b/dentalturnos/backend/src/test/java/com/example/dentalturnos/domain/OfficeTestSamples.java
+@@ -10,14 +10,14 @@ public class OfficeTestSamples {
+     private static final AtomicLong longCount = new AtomicLong(random.nextInt() + 2L * Integer.MAX_VALUE);
+ 
+     public static Office getOfficeSample1() {
+-        return new Office().id(1L).name("name1");
++        return new Office().id(1L).name("name1").address("address1");
+     }
+ 
+     public static Office getOfficeSample2() {
+-        return new Office().id(2L).name("name2");
++        return new Office().id(2L).name("name2").address("address2");
+     }
+ 
+     public static Office getOfficeRandomSampleGenerator() {
+-        return new Office().id(longCount.incrementAndGet()).name(UUID.randomUUID().toString());
++        return new Office().id(longCount.incrementAndGet()).name(UUID.randomUUID().toString()).address(UUID.randomUUID().toString());
+     }
+ }
+diff --git a/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/AppointmentResourceIT.java b/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/AppointmentResourceIT.java
+index 3aca659..2a8f956 100644
+--- a/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/AppointmentResourceIT.java
++++ b/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/AppointmentResourceIT.java
+@@ -45,7 +45,7 @@ import tools.jackson.databind.ObjectMapper;
+ @IntegrationTest
+ @ExtendWith(MockitoExtension.class)
+ @AutoConfigureMockMvc
+-@WithMockUser(authorities = "ROLE_ADMIN")
++@WithMockUser
+ class AppointmentResourceIT {
+ 
+     private static final Instant DEFAULT_START_AT = Instant.ofEpochMilli(0L);
+@@ -328,20 +328,6 @@ class AppointmentResourceIT {
+         verify(appointmentRepositoryMock, times(1)).findAll(any(Pageable.class));
+     }
+ 
+-    @Test
+-    @Transactional
+-    void getAppointmentCarriesTheNamesTheAgendaNeeds() throws Exception {
+-        insertedAppointment = appointmentRepository.saveAndFlush(appointment);
+-
+-        restAppointmentMockMvc
+-            .perform(get(ENTITY_API_URL_ID, appointment.getId()))
+-            .andExpect(status().isOk())
+-            .andExpect(jsonPath("$.patient.firstName").value(appointment.getPatient().getFirstName()))
+-            .andExpect(jsonPath("$.patient.lastName").value(appointment.getPatient().getLastName()))
+-            .andExpect(jsonPath("$.dentist.firstName").value(appointment.getDentist().getFirstName()))
+-            .andExpect(jsonPath("$.dentist.lastName").value(appointment.getDentist().getLastName()));
+-    }
+-
+     @Test
+     @Transactional
+     void getAppointment() throws Exception {
+@@ -799,7 +785,7 @@ class AppointmentResourceIT {
+         Appointment partialUpdatedAppointment = new Appointment();
+         partialUpdatedAppointment.setId(appointment.getId());
+ 
+-        partialUpdatedAppointment.startAt(UPDATED_START_AT).endAt(UPDATED_END_AT).status(UPDATED_STATUS).cancelReason(UPDATED_CANCEL_REASON);
++        partialUpdatedAppointment.startAt(UPDATED_START_AT).status(UPDATED_STATUS).cancelReason(UPDATED_CANCEL_REASON);
+ 
+         restAppointmentMockMvc
+             .perform(
+diff --git a/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/AvailabilitySlotResourceIT.java b/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/AvailabilitySlotResourceIT.java
+index 5194d81..189a36a 100644
+--- a/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/AvailabilitySlotResourceIT.java
++++ b/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/AvailabilitySlotResourceIT.java
+@@ -44,7 +44,7 @@ import tools.jackson.databind.ObjectMapper;
+ @IntegrationTest
+ @ExtendWith(MockitoExtension.class)
+ @AutoConfigureMockMvc
+-@WithMockUser(authorities = "ROLE_ADMIN")
++@WithMockUser
+ class AvailabilitySlotResourceIT {
+ 
+     private static final DateTimeFormatter LOCAL_DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
+@@ -53,9 +53,9 @@ class AvailabilitySlotResourceIT {
+     private static final Weekday UPDATED_DAY_OF_WEEK = Weekday.TUESDAY;
+ 
+     private static final LocalTime DEFAULT_START_TIME = LocalTime.NOON;
+-    private static final LocalTime UPDATED_START_TIME = LocalTime.of(13, 0);
++    private static final LocalTime UPDATED_START_TIME = LocalTime.MAX.withNano(0);
+ 
+-    private static final LocalTime DEFAULT_END_TIME = LocalTime.of(14, 0);
++    private static final LocalTime DEFAULT_END_TIME = LocalTime.NOON;
+     private static final LocalTime UPDATED_END_TIME = LocalTime.MAX.withNano(0);
+ 
+     private static final Integer DEFAULT_SLOT_MINUTES = 10;
+diff --git a/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/DentistResourceIT.java b/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/DentistResourceIT.java
+index ee648dd..ef71a74 100644
+--- a/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/DentistResourceIT.java
++++ b/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/DentistResourceIT.java
+@@ -39,7 +39,7 @@ import tools.jackson.databind.ObjectMapper;
+ @IntegrationTest
+ @ExtendWith(MockitoExtension.class)
+ @AutoConfigureMockMvc
+-@WithMockUser(authorities = "ROLE_ADMIN")
++@WithMockUser
+ class DentistResourceIT {
+ 
+     private static final String DEFAULT_FIRST_NAME = "AAAAAAAAAA";
+diff --git a/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/OfficeResourceIT.java b/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/OfficeResourceIT.java
+index ca02e2a..cd5f528 100644
+--- a/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/OfficeResourceIT.java
++++ b/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/OfficeResourceIT.java
+@@ -31,12 +31,15 @@ import tools.jackson.databind.ObjectMapper;
+  */
+ @IntegrationTest
+ @AutoConfigureMockMvc
+-@WithMockUser(authorities = "ROLE_ADMIN")
++@WithMockUser
+ class OfficeResourceIT {
+ 
+     private static final String DEFAULT_NAME = "AAAAAAAAAA";
+     private static final String UPDATED_NAME = "BBBBBBBBBB";
+ 
++    private static final String DEFAULT_ADDRESS = "AAAAAAAAAA";
++    private static final String UPDATED_ADDRESS = "BBBBBBBBBB";
++
+     private static final String ENTITY_API_URL = "/api/offices";
+     private static final String ENTITY_API_URL_ID = ENTITY_API_URL + "/{id}";
+ 
+@@ -69,7 +72,7 @@ class OfficeResourceIT {
+      * if they test an entity which requires the current entity.
+      */
+     public static Office createEntity() {
+-        return new Office().name(DEFAULT_NAME);
++        return new Office().name(DEFAULT_NAME).address(DEFAULT_ADDRESS);
+     }
+ 
+     /**
+@@ -79,7 +82,7 @@ class OfficeResourceIT {
+      * if they test an entity which requires the current entity.
+      */
+     public static Office createUpdatedEntity() {
+-        return new Office().name(UPDATED_NAME);
++        return new Office().name(UPDATED_NAME).address(UPDATED_ADDRESS);
+     }
+ 
+     @BeforeEach
+@@ -166,7 +169,8 @@ class OfficeResourceIT {
+             .andExpect(status().isOk())
+             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
+             .andExpect(jsonPath("$.[*].id").value(hasItem(office.getId().intValue())))
+-            .andExpect(jsonPath("$.[*].name").value(hasItem(DEFAULT_NAME)));
++            .andExpect(jsonPath("$.[*].name").value(hasItem(DEFAULT_NAME)))
++            .andExpect(jsonPath("$.[*].address").value(hasItem(DEFAULT_ADDRESS)));
+     }
+ 
+     @Test
+@@ -181,7 +185,8 @@ class OfficeResourceIT {
+             .andExpect(status().isOk())
+             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
+             .andExpect(jsonPath("$.id").value(office.getId().intValue()))
+-            .andExpect(jsonPath("$.name").value(DEFAULT_NAME));
++            .andExpect(jsonPath("$.name").value(DEFAULT_NAME))
++            .andExpect(jsonPath("$.address").value(DEFAULT_ADDRESS));
+     }
+ 
+     @Test
+@@ -203,7 +208,7 @@ class OfficeResourceIT {
+         Office updatedOffice = officeRepository.findById(office.getId()).orElseThrow();
+         // Disconnect from session so that the updates on updatedOffice are not directly saved in db
+         em.detach(updatedOffice);
+-        updatedOffice.name(UPDATED_NAME);
++        updatedOffice.name(UPDATED_NAME).address(UPDATED_ADDRESS);
+         OfficeDTO officeDTO = officeMapper.toDto(updatedOffice);
+ 
+         restOfficeMockMvc
+@@ -317,7 +322,7 @@ class OfficeResourceIT {
+         Office partialUpdatedOffice = new Office();
+         partialUpdatedOffice.setId(office.getId());
+ 
+-        partialUpdatedOffice.name(UPDATED_NAME);
++        partialUpdatedOffice.name(UPDATED_NAME).address(UPDATED_ADDRESS);
+ 
+         restOfficeMockMvc
+             .perform(
+diff --git a/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/PatientResourceIT.java b/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/PatientResourceIT.java
+index 74cb375..8596a0a 100644
+--- a/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/PatientResourceIT.java
++++ b/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/PatientResourceIT.java
+@@ -42,7 +42,7 @@ import tools.jackson.databind.ObjectMapper;
+ @IntegrationTest
+ @ExtendWith(MockitoExtension.class)
+ @AutoConfigureMockMvc
+-@WithMockUser(authorities = "ROLE_ADMIN")
++@WithMockUser
+ class PatientResourceIT {
+ 
+     private static final String DEFAULT_FIRST_NAME = "AAAAAAAAAA";
+diff --git a/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/SpecialtyResourceIT.java b/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/SpecialtyResourceIT.java
+index 1ca6679..8038153 100644
+--- a/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/SpecialtyResourceIT.java
++++ b/dentalturnos/backend/src/test/java/com/example/dentalturnos/web/rest/SpecialtyResourceIT.java
+@@ -31,7 +31,7 @@ import tools.jackson.databind.ObjectMapper;
+  */
+ @IntegrationTest
+ @AutoConfigureMockMvc
+-@WithMockUser(authorities = "ROLE_ADMIN")
++@WithMockUser
+ class SpecialtyResourceIT {
+ 
+     private static final String DEFAULT_NAME = "AAAAAAAAAA";
+diff --git a/jdl/dentalturnos.jdl b/jdl/dentalturnos.jdl
+index 55fade5..2da31e5 100644
+--- a/jdl/dentalturnos.jdl
++++ b/jdl/dentalturnos.jdl
+@@ -35,7 +35,10 @@ entity Dentist {
+   active Boolean required
+ }
+ entity Specialty { name String required unique maxlength(60) }
+-entity Office { name String required unique maxlength(40) }
++entity Office {
++  name String required unique maxlength(40)
++  address String maxlength(120)
++}
+ entity AvailabilitySlot {
+   dayOfWeek Weekday required
+   startTime LocalTime required

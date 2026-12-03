@@ -3,7 +3,6 @@ import 'package:dentalturnos_mobile/data/repositories/appointment_repository.dar
 import 'package:dentalturnos_mobile/data/repositories/auth_repository.dart';
 import 'package:dentalturnos_mobile/data/repositories/catalog_repository.dart';
 import 'package:dentalturnos_mobile/data/services/api_client.dart';
-import 'package:dentalturnos_mobile/domain/models/appointment.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -106,6 +105,13 @@ void main() {
       expect(find.text('TU PRÓXIMO TURNO'), findsOneWidget);
       expect(find.text('Mañana'), findsOneWidget);
       expect(find.text('09:30'), findsOneWidget);
+    });
+
+    testWidgets('an appointment without a known specialty shows only the office, with no stray separator', (tester) async {
+      appointments.items = [appointment(1, now.add(const Duration(days: 3)), specialty: '')];
+      await launch(tester);
+
+      expect(find.text('Consultorio 1'), findsOneWidget);
     });
 
     testWidgets('an empty list says so and still offers to book', (tester) async {

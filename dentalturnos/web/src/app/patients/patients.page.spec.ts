@@ -106,6 +106,19 @@ describe('PatientsPage', () => {
     expect(el().textContent).toContain('21–21 de 45');
   });
 
+  it('a new search from a later page starts again at the first page', async () => {
+    await reply(Array.from({ length: 20 }, (_, i) => patient(i + 1, 'Ana', `Apellido${i}`, `1000${i}`)), 45);
+    el().querySelector<HTMLButtonElement>('[data-testid=next-page]')!.click();
+    await settle();
+    await reply([patient(21, 'Ana', 'Zeta', '20000')], 45);
+
+    await search('benítez');
+
+    const request = http.expectOne(r => r.url === '/api/patients/search');
+    expect(request.request.params.get('page')).toBe('0');
+    request.flush([], { headers: { 'X-Total-Count': '0' } });
+  });
+
   it('does not offer a next page on the last page', async () => {
     await reply([patient(1, 'Ana', 'Zeta', '1')], 1);
 

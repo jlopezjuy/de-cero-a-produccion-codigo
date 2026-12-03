@@ -40,6 +40,7 @@ public class AvailabilitySlotService {
     public AvailabilitySlotDTO save(AvailabilitySlotDTO availabilitySlotDTO) {
         LOG.debug("Request to save AvailabilitySlot : {}", availabilitySlotDTO);
         AvailabilitySlot availabilitySlot = availabilitySlotMapper.toEntity(availabilitySlotDTO);
+        requireEndAfterStart(availabilitySlot);
         availabilitySlot = availabilitySlotRepository.save(availabilitySlot);
         return availabilitySlotMapper.toDto(availabilitySlot);
     }
@@ -53,6 +54,7 @@ public class AvailabilitySlotService {
     public AvailabilitySlotDTO update(AvailabilitySlotDTO availabilitySlotDTO) {
         LOG.debug("Request to update AvailabilitySlot : {}", availabilitySlotDTO);
         AvailabilitySlot availabilitySlot = availabilitySlotMapper.toEntity(availabilitySlotDTO);
+        requireEndAfterStart(availabilitySlot);
         availabilitySlot = availabilitySlotRepository.save(availabilitySlot);
         return availabilitySlotMapper.toDto(availabilitySlot);
     }
@@ -70,6 +72,7 @@ public class AvailabilitySlotService {
             .findById(availabilitySlotDTO.getId())
             .map(existingAvailabilitySlot -> {
                 availabilitySlotMapper.partialUpdate(existingAvailabilitySlot, availabilitySlotDTO);
+                requireEndAfterStart(existingAvailabilitySlot);
 
                 return existingAvailabilitySlot;
             })
@@ -125,5 +128,12 @@ public class AvailabilitySlotService {
     public void delete(Long id) {
         LOG.debug("Request to delete AvailabilitySlot : {}", id);
         availabilitySlotRepository.deleteById(id);
+    }
+
+    /** The JDL cannot compare two fields, so the rule lives here. A slot needs a positive duration. */
+    private static void requireEndAfterStart(AvailabilitySlot slot) {
+        if (!slot.getEndTime().isAfter(slot.getStartTime())) {
+            throw new InvalidTimeRangeException("End time must be after start time");
+        }
     }
 }

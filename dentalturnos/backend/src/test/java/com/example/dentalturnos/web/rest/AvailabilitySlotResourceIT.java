@@ -53,9 +53,9 @@ class AvailabilitySlotResourceIT {
     private static final Weekday UPDATED_DAY_OF_WEEK = Weekday.TUESDAY;
 
     private static final LocalTime DEFAULT_START_TIME = LocalTime.NOON;
-    private static final LocalTime UPDATED_START_TIME = LocalTime.MAX.withNano(0);
+    private static final LocalTime UPDATED_START_TIME = LocalTime.of(13, 0);
 
-    private static final LocalTime DEFAULT_END_TIME = LocalTime.NOON;
+    private static final LocalTime DEFAULT_END_TIME = LocalTime.of(14, 0);
     private static final LocalTime UPDATED_END_TIME = LocalTime.MAX.withNano(0);
 
     private static final Integer DEFAULT_SLOT_MINUTES = 10;

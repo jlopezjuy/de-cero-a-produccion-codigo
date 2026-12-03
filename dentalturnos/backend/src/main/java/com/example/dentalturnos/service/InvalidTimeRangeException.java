@@ -10,4 +10,8 @@ public class InvalidTimeRangeException extends RuntimeException {
     public InvalidTimeRangeException() {
         super("End time must not be before start time");
     }
+
+    public InvalidTimeRangeException(String message) {
+        super(message);
+    }
 }

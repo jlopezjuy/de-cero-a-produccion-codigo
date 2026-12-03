@@ -24,6 +24,9 @@ abstract class Command<T> extends ChangeNotifier {
     notifyListeners();
     try {
       _result = await action();
+    } on Exception catch (e) {
+      // A response the app could not understand must not leave the screen silent.
+      _result = Result.error(e);
     } finally {
       _running = false;
       notifyListeners();

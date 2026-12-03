@@ -38,7 +38,7 @@ Companion code for the book *De cero a producción*. Each chapter ends at a Git 
 | `cap08-ia` | 8. IA: la misma tarea con el generador (`--force` rompe el proyecto) y con un agente con `AGENTS.md` y test primero (`practice/cap08/`); los consultorios ganan una `address` opcional |
 | `cap09-sdd` | 9. SDD con Spec Kit 1.4.7: constitución, spec, plan y tareas de `specs/001-reschedule-appointment`, y la implementación que los sigue (`POST /api/appointments/{id}/reschedule`) |
 | `cap10-docker` | 10. Docker: `deploy/` levanta base, API y web con un comando, con datos de demostración y un `smoke.sh` que lo comprueba desde afuera |
-| `cap11-ci` | 11. CI: `.github/workflows/ci.yml` con cinco jobs (backend, web, mobile, stack, repository) y `scripts/ci-local.sh`, que corre los mismos comandos en tu máquina. **El workflow todavía no se observó corriendo en GitHub** |
+| `cap11-ci` | 11. CI: `.github/workflows/ci.yml` con cinco jobs (backend, web, mobile, stack, repository) y `scripts/ci-local.sh`, que corre los mismos comandos en tu máquina. **Verde en GitHub Actions con los cinco jobs** (ver el historial de `main`) |
 
 ## Tests
 

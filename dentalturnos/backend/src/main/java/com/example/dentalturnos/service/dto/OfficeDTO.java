@@ -16,6 +16,9 @@ public class OfficeDTO implements Serializable {
     @Size(max = 40)
     private String name;
 
+    @Size(max = 120)
+    private String address;
+
     public Long getId() {
         return id;
     }
@@ -30,6 +33,14 @@ public class OfficeDTO implements Serializable {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
     }
 
     @Override

@@ -35,7 +35,10 @@ entity Dentist {
   active Boolean required
 }
 entity Specialty { name String required unique maxlength(60) }
-entity Office { name String required unique maxlength(40) }
+entity Office {
+  name String required unique maxlength(40)
+  address String maxlength(120)
+}
 entity AvailabilitySlot {
   dayOfWeek Weekday required
   startTime LocalTime required

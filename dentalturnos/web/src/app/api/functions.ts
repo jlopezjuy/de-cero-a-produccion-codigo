@@ -125,3 +125,5 @@ export type { Cancel1$Params as Cancel1$Params } from './fn/appointment-cancella
 export { cancel1 as cancel1 } from './fn/appointment-cancellation-resource/cancel-1';
 export type { GetAllPublicUsers$Params as GetAllPublicUsers$Params } from './fn/public-user-resource/get-all-public-users';
 export { getAllPublicUsers as getAllPublicUsers } from './fn/public-user-resource/get-all-public-users';
+export type { Search$Params as Search$Params } from './fn/patient-search-resource/search';
+export { search as search } from './fn/patient-search-resource/search';

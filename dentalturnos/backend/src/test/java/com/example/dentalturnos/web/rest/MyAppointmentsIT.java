@@ -168,6 +168,21 @@ class MyAppointmentsIT {
     }
 
     @Test
+    void theBookedAppointmentComesBackWithNamesNotJustIds() throws Exception {
+        // A real request starts with an empty persistence context; without this the test would see the entities it built.
+        em.flush();
+        em.clear();
+
+        mvc
+            .perform(post("/api/me/appointments").header("Authorization", bearer("ana-patient")).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(bookingBody(NEXT_MONTH))))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.dentist.firstName").value(dentist.getFirstName()))
+            .andExpect(jsonPath("$.dentist.lastName").value(dentist.getLastName()))
+            .andExpect(jsonPath("$.office.name").value(office.getName()))
+            .andExpect(jsonPath("$.patient.firstName").value(ana.getFirstName()));
+    }
+
+    @Test
     void bookingAnOccupiedSlotIsAConflict() throws Exception {
         appointment(beto, NEXT_MONTH, AppointmentStatus.BOOKED);
 

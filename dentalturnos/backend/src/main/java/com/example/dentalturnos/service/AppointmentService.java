@@ -1,10 +1,14 @@
 package com.example.dentalturnos.service;
 
 import com.example.dentalturnos.domain.Appointment;
+import com.example.dentalturnos.domain.Dentist;
+import com.example.dentalturnos.domain.Office;
+import com.example.dentalturnos.domain.Patient;
 import com.example.dentalturnos.domain.enumeration.AppointmentStatus;
 import com.example.dentalturnos.repository.AppointmentRepository;
 import com.example.dentalturnos.service.dto.AppointmentDTO;
 import com.example.dentalturnos.service.mapper.AppointmentMapper;
+import jakarta.persistence.EntityManager;
 import java.sql.SQLException;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -35,9 +39,12 @@ public class AppointmentService {
 
     private final AppointmentMapper appointmentMapper;
 
-    public AppointmentService(AppointmentRepository appointmentRepository, AppointmentMapper appointmentMapper) {
+    private final EntityManager entityManager;
+
+    public AppointmentService(AppointmentRepository appointmentRepository, AppointmentMapper appointmentMapper, EntityManager entityManager) {
         this.appointmentRepository = appointmentRepository;
         this.appointmentMapper = appointmentMapper;
+        this.entityManager = entityManager;
     }
 
     /**
@@ -51,8 +58,26 @@ public class AppointmentService {
         return reportingOverlaps(() -> {
             Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
             validateTimeSlot(appointment);
+            attachReferences(appointment);
             return appointmentMapper.toDto(appointmentRepository.saveAndFlush(appointment));
         });
+    }
+
+    /**
+     * The mapper builds the patient, dentist and office as stubs that carry only an id. Persisting a new appointment keeps
+     * those stubs, so the response would show them with every other field empty. Replacing them with managed references
+     * makes the response carry the real names.
+     */
+    private void attachReferences(Appointment appointment) {
+        if (appointment.getPatient() != null && appointment.getPatient().getId() != null) {
+            appointment.setPatient(entityManager.getReference(Patient.class, appointment.getPatient().getId()));
+        }
+        if (appointment.getDentist() != null && appointment.getDentist().getId() != null) {
+            appointment.setDentist(entityManager.getReference(Dentist.class, appointment.getDentist().getId()));
+        }
+        if (appointment.getOffice() != null && appointment.getOffice().getId() != null) {
+            appointment.setOffice(entityManager.getReference(Office.class, appointment.getOffice().getId()));
+        }
     }
 
     /**

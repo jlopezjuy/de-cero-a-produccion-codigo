@@ -19,6 +19,16 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
 
     Optional<Patient> findOneByUserLogin(String login);
 
+    /** Document number starts with the term, or last name contains it. The term must already have LIKE wildcards escaped with '\\'. */
+    @Query(
+        """
+        select p from Patient p
+        where lower(p.documentNumber) like lower(concat(:term, '%')) escape '\\'
+           or lower(p.lastName) like lower(concat('%', :term, '%')) escape '\\'
+        """
+    )
+    Page<Patient> search(@Param("term") String term, Pageable pageable);
+
     default Optional<Patient> findOneWithEagerRelationships(Long id) {
         return this.findOneWithToOneRelationships(id);
     }

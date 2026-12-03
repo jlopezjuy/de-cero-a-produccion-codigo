@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity Appointment.
+    -->
+    <changeSet id="20231216032208-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="patient_id"
+                                 baseTableName="appointment"
+                                 constraintName="fk_appointment__patient_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="patient"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="dentist_id"
+                                 baseTableName="appointment"
+                                 constraintName="fk_appointment__dentist_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="dentist"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="office_id"
+                                 baseTableName="appointment"
+                                 constraintName="fk_appointment__office_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="office"
+                                 />
+    </changeSet>
+</databaseChangeLog>

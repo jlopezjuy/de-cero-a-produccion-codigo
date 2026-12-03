@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity Dentist.
+    -->
+    <changeSet id="20231216031808-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="dentist_id"
+                                 baseTableName="rel_dentist__specialties"
+                                 constraintName="fk_rel_dentist__specialties__dentist_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="dentist"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="specialties_id"
+                                 baseTableName="rel_dentist__specialties"
+                                 constraintName="fk_rel_dentist__specialties__specialties_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="specialty"
+                                 />
+    </changeSet>
+</databaseChangeLog>

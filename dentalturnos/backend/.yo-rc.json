@@ -1,0 +1,20 @@
+{
+  "generator-jhipster": {
+    "applicationType": "monolith",
+    "authenticationType": "jwt",
+    "baseName": "dentalturnos",
+    "buildTool": "maven",
+    "creationTimestamp": 1702696568993,
+    "databaseType": "sql",
+    "devDatabaseType": "postgresql",
+    "entities": ["Patient", "Dentist", "Specialty", "Office", "AvailabilitySlot", "Appointment"],
+    "jhipsterVersion": "9.4.0",
+    "jwtSecretKey": "MDU1NTYwNmY3MTk3OGVhOTVmNTZiZWE2MDA5NWVjZGIxZTg5MzJhMDI5ZjQzZGQwNjJiZDhjYjE5NDgxMThkMDNhODVhMzVhZTZlZTgwODU4MTY0YmEwNzBkMTllNzhkMzJkNGIyMTRlZjQ5ZWIzY2Y5YjI4YjNjZmM2MjA4NTI=",
+    "languages": ["es"],
+    "lastLiquibaseTimestamp": 1702696928000,
+    "nativeLanguage": "es",
+    "packageName": "com.example.dentalturnos",
+    "prodDatabaseType": "postgresql",
+    "skipClient": true
+  }
+}

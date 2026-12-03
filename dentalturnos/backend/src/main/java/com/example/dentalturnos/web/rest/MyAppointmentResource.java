@@ -7,6 +7,7 @@ import com.example.dentalturnos.service.dto.CancelAppointmentRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -30,7 +31,7 @@ public class MyAppointmentResource {
     }
 
     @GetMapping("")
-    public ResponseEntity<List<AppointmentDTO>> list(Pageable pageable) {
+    public ResponseEntity<List<AppointmentDTO>> list(@ParameterObject Pageable pageable) {
         Page<AppointmentDTO> page = myAppointmentService.findMine(pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());

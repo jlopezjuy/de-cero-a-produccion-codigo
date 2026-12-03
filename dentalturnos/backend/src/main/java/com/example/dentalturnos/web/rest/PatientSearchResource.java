@@ -3,6 +3,7 @@ package com.example.dentalturnos.web.rest;
 import com.example.dentalturnos.service.PatientSearchService;
 import com.example.dentalturnos.service.dto.PatientDTO;
 import java.util.List;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -28,7 +29,7 @@ public class PatientSearchResource {
     }
 
     @GetMapping("/search")
-    public ResponseEntity<List<PatientDTO>> search(@RequestParam(name = "q", defaultValue = "") String term, Pageable pageable) {
+    public ResponseEntity<List<PatientDTO>> search(@RequestParam(name = "q", defaultValue = "") String term, @ParameterObject Pageable pageable) {
         Page<PatientDTO> page = patientSearchService.search(term, pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());

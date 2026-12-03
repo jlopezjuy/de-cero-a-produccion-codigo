@@ -49,6 +49,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
 
     @Query(
         """
+        select a from Appointment a
+        where a.dentist.id = :dentistId
+          and a.status <> com.example.dentalturnos.domain.enumeration.AppointmentStatus.CANCELLED
+          and a.startAt < :to and a.endAt > :from
+        """
+    )
+    List<Appointment> findActiveBetween(@Param("dentistId") Long dentistId, @Param("from") Instant from, @Param("to") Instant to);
+
+    @Query(
+        """
         select count(a) > 0 from Appointment a
         where a.dentist.id = :dentistId
           and a.status <> com.example.dentalturnos.domain.enumeration.AppointmentStatus.CANCELLED

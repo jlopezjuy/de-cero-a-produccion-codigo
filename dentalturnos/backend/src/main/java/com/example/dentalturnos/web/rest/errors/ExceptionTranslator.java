@@ -124,6 +124,9 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
             "unknownreference"
         ).getBody();
         if (
+            ex instanceof com.example.dentalturnos.service.SlotNotAvailableException
+        ) return (ProblemDetailWithCause) new BadRequestAlertException(ex.getMessage(), "appointment", "slotnotavailable").getBody();
+        if (
             ex instanceof com.example.dentalturnos.service.InvalidStatusTransitionException
         ) return (ProblemDetailWithCause) new BadRequestAlertException(ex.getMessage(), "appointment", "invalidstatustransition").getBody();
         if (

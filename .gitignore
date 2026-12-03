@@ -1,0 +1,18 @@
+# Secrets: only .env.example is versioned
+.env
+*.env.local
+
+# OS and editor files
+.DS_Store
+._*
+.idea/
+.vscode/
+
+# Build output and dependencies
+node_modules/
+target/
+dist/
+build/
+.angular/
+.dart_tool/
+.fvm/flutter_sdk

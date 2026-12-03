@@ -1,0 +1,39 @@
+# De cero a producción — code
+
+Companion code for the book *De cero a producción*. Each chapter ends at a Git tag, so you can check out the exact state the chapter describes.
+
+## Quick path
+
+1. Install the tools listed in chapter 1.
+2. Check them:
+
+   ```bash
+   scripts/check-env.sh
+   ```
+
+3. Check out the tag of the chapter you are reading, for example `git checkout cap01-entorno`.
+
+## Tested versions
+
+| Tool | Version |
+|---|---|
+| Java (JDK) | 21 LTS (25 also accepted) |
+| Node.js | 24 LTS (22.18+ accepted with a warning) |
+| JHipster | 9.4.0 exactly |
+| Docker / Compose | 29 / v2 or later |
+| Git | 2.40 or later |
+| FVM | 4 or later (Flutter is pinned per project in `.fvmrc`) |
+
+## Tags
+
+| Tag | Chapter |
+|---|---|
+| `cap01-entorno` | 1. Preparar el entorno |
+
+## Tests
+
+```bash
+scripts/test/check-env.test.sh
+```
+
+Secrets are never committed: only `.env.example` files are versioned.

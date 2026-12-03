@@ -33,6 +33,15 @@ Stop with `docker compose -f deploy/compose.yaml down`; add `-v` to also delete 
 - **Demo data goes through the API**, not SQL: every rule of the API applies to it, and the dates are computed when it runs, so the appointments are always in the near future.
 - **Project name `dentalturnos-deploy`.** The development database file in `dentalturnos/backend/src/main/docker/` also uses the name `dentalturnos`; with the same name, `down --remove-orphans` from one would remove the other.
 
+## If something goes wrong
+
+| Symptom | Cause and fix |
+|---|---|
+| `api` restarts, log says `password authentication failed for user "dentalturnos"` | The `dbdata` volume keeps the password it was created with. If you regenerated `deploy/.env`, run `docker compose -f deploy/compose.yaml down -v` (this deletes the data) and start again |
+| `required variable ... is missing a value` | `deploy/.env` does not exist: run `deploy/init-env.sh` |
+| `permission denied: deploy/init-env.sh` | The executable bit was lost (some volumes do not keep it): `chmod +x deploy/*.sh` |
+| Port 8080 or 8081 already in use | Set `API_PORT` / `WEB_PORT` in `deploy/.env` |
+
 ## Known limits
 
 - The demo appointments are on working days near today but not aligned to each dentist's schedule (the API lets reception book outside it).

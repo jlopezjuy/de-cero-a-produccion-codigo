@@ -1,0 +1,5 @@
+2026-12-03T20:02:09.408Z  INFO 15315 --- [dentalturnos] [tream-535331402] c.e.d.config.DatabaseTestcontainer       : STDOUT: 2026-12-03 20:02:09.407 UTC [53] LOG:  background worker "logical replication launcher" (PID 62) exited with exit c
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 6.976 s <<< FAILURE! -- in com.example.dentalturnos.web.rest.AppointmentReschedulingConcurrencyIT
+[round 1: the seven that lost keep their original] 
+[ERROR]   AppointmentReschedulingConcurrencyIT.whenManyAppointmentsMoveIntoTheSameTimeExactlyOneWins:103 [round 1: the seven that lost keep their original] 
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0

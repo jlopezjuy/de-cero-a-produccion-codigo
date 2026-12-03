@@ -32,3 +32,9 @@
 
 - **Decision**: only what `AppointmentStatusTransitions` allows to become `CANCELLED` (booked, confirmed) can be rescheduled. No new rule.
 - **Why**: FR-006 asks for exactly this, and one table already says it.
+
+## R7. Found while implementing: "same status" counts as allowed
+
+- **Finding**: `AppointmentStatusTransitions.isAllowed(from, to)` returns true when `from == to`, so `AppointmentService.cancel` on an already cancelled appointment succeeds. Composing `cancel` + `save` therefore rescheduled a cancelled appointment and created a new one (the test for FR-006 failed with 201 instead of 400).
+- **Decision**: the rescheduling service rejects a `CANCELLED` original explicitly. `AppointmentStatusTransitions` is not changed: "same status is not a transition" is what lets a PUT that keeps the status through, and other tests pin it.
+- **Lesson for the method**: the plan said "reuse cancel, it applies the status rules". That was true for 4 of the 5 statuses. The test written from the spec found the fifth.

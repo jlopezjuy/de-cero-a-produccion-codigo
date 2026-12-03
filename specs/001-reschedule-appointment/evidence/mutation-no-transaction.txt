@@ -1,0 +1,5 @@
+[ERROR] Tests run: 13, Failures: 3, Errors: 0, Skipped: 0, Time elapsed: 7.742 s <<< FAILURE! -- in com.example.dentalturnos.web.rest.AppointmentReschedulingIT
+[ERROR]   AppointmentReschedulingIT.aTimeFreeForTheOldDentistButTakenForTheNewOneIsAConflict:236->assertUntouched:276 
+[ERROR]   AppointmentReschedulingIT.aTimeTakenByAnotherAppointmentIsAConflictAndTheOriginalStaysBooked:153->assertUntouched:276 
+[ERROR]   AppointmentReschedulingIT.anEndBeforeTheStartIsRejectedAndTheOriginalStaysBooked:178->assertUntouched:276 
+[ERROR] Tests run: 13, Failures: 3, Errors: 0, Skipped: 0

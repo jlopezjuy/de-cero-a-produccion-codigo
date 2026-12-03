@@ -1,6 +1,7 @@
 package com.example.dentalturnos.repository;
 
 import com.example.dentalturnos.domain.Appointment;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -41,4 +42,20 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
         "select appointment from Appointment appointment left join fetch appointment.patient left join fetch appointment.dentist left join fetch appointment.office where appointment.id =:id"
     )
     Optional<Appointment> findOneWithToOneRelationships(@Param("id") Long id);
+
+    @Query(
+        """
+        select count(a) > 0 from Appointment a
+        where a.dentist.id = :dentistId
+          and a.status <> com.example.dentalturnos.domain.enumeration.AppointmentStatus.CANCELLED
+          and a.startAt < :endAt and a.endAt > :startAt
+          and (:excludedId is null or a.id <> :excludedId)
+        """
+    )
+    boolean existsOverlapping(
+        @Param("dentistId") Long dentistId,
+        @Param("startAt") Instant startAt,
+        @Param("endAt") Instant endAt,
+        @Param("excludedId") Long excludedId
+    );
 }

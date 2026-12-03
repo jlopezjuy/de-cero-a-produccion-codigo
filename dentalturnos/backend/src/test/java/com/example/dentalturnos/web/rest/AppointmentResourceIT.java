@@ -785,7 +785,7 @@ class AppointmentResourceIT {
         Appointment partialUpdatedAppointment = new Appointment();
         partialUpdatedAppointment.setId(appointment.getId());
 
-        partialUpdatedAppointment.startAt(UPDATED_START_AT).status(UPDATED_STATUS).cancelReason(UPDATED_CANCEL_REASON);
+        partialUpdatedAppointment.startAt(UPDATED_START_AT).endAt(UPDATED_END_AT).status(UPDATED_STATUS).cancelReason(UPDATED_CANCEL_REASON);
 
         restAppointmentMockMvc
             .perform(

@@ -99,6 +99,14 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
         ) return (ProblemDetailWithCause) new InvalidPasswordException().getBody();
 
         if (
+            ex instanceof com.example.dentalturnos.service.AppointmentOverlapException
+        ) return (ProblemDetailWithCause) new AppointmentConflictException().getBody();
+        if (ex instanceof com.example.dentalturnos.service.InvalidTimeRangeException) return (ProblemDetailWithCause) new BadRequestAlertException(
+            ex.getMessage(),
+            "appointment",
+            "invalidtimerange"
+        ).getBody();
+        if (
             ex instanceof ErrorResponseException exp && exp.getBody() instanceof ProblemDetailWithCause problemDetailWithCause
         ) return problemDetailWithCause;
         return ProblemDetailWithCauseBuilder.instance().withStatus(toStatus(ex).value()).build();

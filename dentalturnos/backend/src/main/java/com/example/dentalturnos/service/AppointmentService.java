@@ -1,6 +1,7 @@
 package com.example.dentalturnos.service;
 
 import com.example.dentalturnos.domain.Appointment;
+import com.example.dentalturnos.domain.enumeration.AppointmentStatus;
 import com.example.dentalturnos.repository.AppointmentRepository;
 import com.example.dentalturnos.service.dto.AppointmentDTO;
 import com.example.dentalturnos.service.mapper.AppointmentMapper;
@@ -39,6 +40,7 @@ public class AppointmentService {
     public AppointmentDTO save(AppointmentDTO appointmentDTO) {
         LOG.debug("Request to save Appointment : {}", appointmentDTO);
         Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
+        validateTimeSlot(appointment);
         appointment = appointmentRepository.save(appointment);
         return appointmentMapper.toDto(appointment);
     }
@@ -52,6 +54,7 @@ public class AppointmentService {
     public AppointmentDTO update(AppointmentDTO appointmentDTO) {
         LOG.debug("Request to update Appointment : {}", appointmentDTO);
         Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
+        validateTimeSlot(appointment);
         appointment = appointmentRepository.save(appointment);
         return appointmentMapper.toDto(appointment);
     }
@@ -69,6 +72,7 @@ public class AppointmentService {
             .findById(appointmentDTO.getId())
             .map(existingAppointment -> {
                 appointmentMapper.partialUpdate(existingAppointment, appointmentDTO);
+                validateTimeSlot(existingAppointment);
 
                 return existingAppointment;
             })
@@ -105,5 +109,28 @@ public class AppointmentService {
     public void delete(Long id) {
         LOG.debug("Request to delete Appointment : {}", id);
         appointmentRepository.deleteById(id);
+    }
+
+    /**
+     * Rejects the appointment when the dentist already has an active one in the same time range.
+     * The database enforces the same rule (constraint appointment_no_overlap); this check
+     * returns a clear 409 response before reaching it.
+     */
+    private void validateTimeSlot(Appointment appointment) {
+        if (appointment.getEndAt().isBefore(appointment.getStartAt())) {
+            throw new InvalidTimeRangeException();
+        }
+        if (appointment.getStatus() == AppointmentStatus.CANCELLED || appointment.getDentist() == null) {
+            return;
+        }
+        boolean overlaps = appointmentRepository.existsOverlapping(
+            appointment.getDentist().getId(),
+            appointment.getStartAt(),
+            appointment.getEndAt(),
+            appointment.getId()
+        );
+        if (overlaps) {
+            throw new AppointmentOverlapException();
+        }
     }
 }

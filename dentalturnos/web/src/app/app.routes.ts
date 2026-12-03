@@ -10,6 +10,7 @@ export const routes: Routes = [
     children: [
       { path: 'agenda', loadComponent: () => import('./agenda/agenda.page').then(m => m.AgendaPage) },
       { path: 'patients', loadComponent: () => import('./patients/patients.page').then(m => m.PatientsPage) },
+      { path: 'availability', loadComponent: () => import('./availability/availability.page').then(m => m.AvailabilityPage) },
       { path: '', pathMatch: 'full', redirectTo: 'agenda' },
     ],
   },

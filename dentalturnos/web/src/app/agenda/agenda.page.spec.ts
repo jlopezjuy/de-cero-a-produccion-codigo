@@ -83,6 +83,14 @@ describe('AgendaPage', () => {
     expect(column('Iglesias')).toBeUndefined();
   });
 
+  it('still shows an appointment whose dentist is no longer active', async () => {
+    await open('2027-04-05');
+    await answer([appointment(1, RETIRED, '2027-04-05T12:00:00Z', 30, 'Sofía Medina')]);
+
+    expect(column('Iglesias')?.textContent).toContain('Sofía Medina');
+    expect(text()).toContain('1 turnos');
+  });
+
   it('shows the time in the clinic zone', async () => {
     await open('2027-04-05');
     await answer([appointment(1, LUCIA, '2027-04-05T12:30:00Z', 30, 'Graciela Benítez')]);

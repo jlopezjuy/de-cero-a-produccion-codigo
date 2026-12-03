@@ -77,10 +77,12 @@ export class AgendaPage {
   protected readonly gridHeight = computed(() => this.rows().length * ROW_PX);
 
   protected readonly columns = computed(() => {
-    const active = (this.dentists.value() ?? []).filter((d: DentistDto) => d.active);
     const { open } = this.range();
     const all = this.appointments.value() ?? [];
-    return active.map(dentist => ({
+    // Active dentists always get a column; an inactive one gets it only on days when they still have appointments.
+    const withAppointments = new Set(all.map(a => a.dentist.id));
+    const shown = (this.dentists.value() ?? []).filter((d: DentistDto) => d.active || withAppointments.has(d.id));
+    return shown.map(dentist => ({
       dentist,
       blocks: all
         .filter(a => a.dentist.id === dentist.id)

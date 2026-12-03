@@ -37,6 +37,7 @@ Companion code for the book *De cero a producción*. Each chapter ends at a Git 
 
 ```bash
 scripts/test/check-env.test.sh   # seconds, no Docker needed
+scripts/test/repo-modes.test.sh   # seconds: scripts are stored as executable
 scripts/test/cap02.test.sh       # about a minute, needs Docker and port 8080 free
 scripts/test/cap03.test.sh       # a few minutes, needs Docker (Testcontainers)
 (cd dentalturnos/backend && ./mvnw verify)   # chapter 4 rules: about 2 minutes, needs Docker
@@ -45,5 +46,9 @@ scripts/test/cap03.test.sh       # a few minutes, needs Docker (Testcontainers)
 ## Known issue: paths with spaces
 
 `./mvnw verify` fails with a bare `IllegalArgumentException` in `modernizer-maven-plugin` when the project path contains a space (verified with 3.5.0, the version JHipster 9.4.0 configures). `scripts/check-env.sh` reports it. Clone the repository to a path without spaces.
+
+## Adding a script
+
+This repository was created on a filesystem that does not keep Unix modes, so Git has `core.fileMode=false`. After adding a script run `git update-index --chmod=+x <file>`; `scripts/test/repo-modes.test.sh` fails otherwise.
 
 Secrets are never committed: only `.env.example` files are versioned.

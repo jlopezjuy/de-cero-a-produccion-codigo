@@ -36,8 +36,10 @@ runs_as_non_root() { # service
   [[ "$uid" =~ ^[0-9]+$ ]] && [ "$uid" != 0 ]
 }
 database_is_private() {
-  local published; published="$(compose port db 5432 2> /dev/null)"
-  [ -n "$(compose ps --status running --services 2> /dev/null | grep -x db)" ] && { [ -z "$published" ] || [ "$published" = ":0" ]; }
+  # Reads the container's own port bindings: the output format of "compose port" differs between Compose versions.
+  local id; id="$(compose ps -q db 2> /dev/null)"
+  [ -n "$id" ] && [ "$(docker inspect --format '{{.State.Running}}' "$id" 2> /dev/null)" = true ] \
+    && [ -z "$(docker inspect --format '{{range $p, $b := .NetworkSettings.Ports}}{{range $b}}{{.HostPort}}{{end}}{{end}}' "$id" 2> /dev/null)" ]
 }
 authorized_body_has() { # token, text, path
   curl -s --max-time 10 -H "Authorization: Bearer $1" "$WEB$3" | grep -q "$2"

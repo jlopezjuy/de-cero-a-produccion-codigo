@@ -1,0 +1,66 @@
+// DentalTurnos data model (chapter 3). Business rules JDL cannot express are listed in jdl/README.md.
+application {
+  config {
+    baseName dentalturnos
+    applicationType monolith
+    packageName com.example.dentalturnos
+    authenticationType jwt
+    databaseType sql
+    prodDatabaseType postgresql
+    devDatabaseType postgresql
+    buildTool maven
+    skipClient true
+    nativeLanguage es
+    languages [es]
+  }
+  entities *
+}
+
+enum AppointmentStatus { BOOKED, CONFIRMED, CANCELLED, COMPLETED, NO_SHOW }
+enum Weekday { MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY }
+
+@Pagination(pagination)
+entity Patient {
+  firstName String required maxlength(80)
+  lastName String required maxlength(80)
+  documentNumber String required unique maxlength(20)
+  email String pattern(/^[^@\s]+@[^@\s]+\.[^@\s]+$/)
+  phone String maxlength(30)
+  birthDate LocalDate
+}
+entity Dentist {
+  firstName String required maxlength(80)
+  lastName String required maxlength(80)
+  licenseNumber String required unique maxlength(30)
+  active Boolean required
+}
+entity Specialty { name String required unique maxlength(60) }
+entity Office { name String required unique maxlength(40) }
+entity AvailabilitySlot {
+  dayOfWeek Weekday required
+  startTime LocalTime required
+  endTime LocalTime required
+  slotMinutes Integer required min(10) max(120)
+}
+@Pagination(pagination)
+entity Appointment {
+  startAt Instant required
+  endAt Instant required
+  status AppointmentStatus required
+  reason String maxlength(255)
+  cancelReason String maxlength(255)
+}
+
+relationship ManyToMany { Dentist{specialties(name)} to Specialty{dentists} }
+relationship ManyToOne {
+  AvailabilitySlot{dentist(lastName) required} to Dentist
+  AvailabilitySlot{office(name) required} to Office
+  Appointment{patient(documentNumber) required} to Patient
+  Appointment{dentist(lastName) required} to Dentist
+  Appointment{office(name) required} to Office
+  Patient{user(login)} to User with builtInEntity
+}
+
+dto * with mapstruct
+service * with serviceClass
+filter Appointment

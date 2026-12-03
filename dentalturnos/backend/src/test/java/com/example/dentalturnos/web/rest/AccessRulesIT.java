@@ -41,6 +41,7 @@ class AccessRulesIT {
             "/api/offices",
             "/api/availability-slots",
             "/api/appointments",
+            "/api/patients/search?q=a",
             "/api/appointments/count"
         );
     }

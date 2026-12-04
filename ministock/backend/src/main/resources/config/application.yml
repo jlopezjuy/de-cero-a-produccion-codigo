@@ -175,6 +175,8 @@ server:
 
 springdoc:
   show-actuator: true
+  # Every JSON endpoint declares application/json; without it generated clients treat responses as binary (`*/*`).
+  default-produces-media-type: application/json
 
 # Properties to be exposed on the /info management endpoint
 info:

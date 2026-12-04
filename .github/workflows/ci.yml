@@ -88,6 +88,24 @@ jobs:
       - run: npm test -- --watch=false
       - run: npm run build
 
+  ministock-web:
+    name: MiniStock web (tests + production build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ministock/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ministock/web/package-lock.json
+      - run: npm ci
+      - run: npm test -- --watch=false
+      - run: npm run build
+
   mobile:
     name: Mobile (analyze + tests)
     runs-on: ubuntu-latest

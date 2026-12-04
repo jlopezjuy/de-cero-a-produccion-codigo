@@ -3,6 +3,7 @@
 | File | Project | Chapter |
 |---|---|---|
 | `dentalturnos.jdl` | DentalTurnos | 3 |
+| `ministock.jdl` | MiniStock | 13 (challenge) |
 
 Generate a backend (the JDL file must be inside the project folder):
 

@@ -1,7 +1,7 @@
 # MiniStock — inventory and sales (guided challenge)
 
 A neighbourhood shop controls stock and sells at the counter. Sellers sell and look things up; the owner buys, adjusts stock and reads two reports.
-This folder holds the **reference solution of the backend** (`backend/`) and the **Angular counter** (`web/`). The Flutter barcode lookup is not built yet.
+This folder holds the **reference solution of the backend** (`backend/`) the **Angular counter** (`web/`) and the **Flutter product lookup** (`mobile/`).
 
 ## Run the tests
 
@@ -48,6 +48,6 @@ The repo path must have no spaces, or the Maven modernizer plugin fails.
 
 ## Not done
 
-- Flutter barcode lookup.
+- Camera barcode scanning in the Flutter app (typed or keyboard-wedge input only).
 - Docker/compose and deployment for MiniStock (DentalTurnos has them in `deploy/`).
 - No UI for reports; no demo data (the counter was checked by hand against a dev backend with products created through the API).

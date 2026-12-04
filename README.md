@@ -40,7 +40,7 @@ Companion code for the book *De cero a producción*. Each chapter ends at a Git 
 | `cap10-docker` | 10. Docker: `deploy/` levanta base, API y web con un comando, con datos de demostración y un `smoke.sh` que lo comprueba desde afuera |
 | `cap11-ci` | 11. CI: `.github/workflows/ci.yml` con cinco jobs (backend, web, mobile, stack, repository) y `scripts/ci-local.sh`, que corre los mismos comandos en tu máquina. **Verde en GitHub Actions con los cinco jobs** (ver el historial de `main`) |
 | `cap12-vps` | 12. Despliegue con HTTPS: `deploy/vps/` (aprovisionar, desplegar con Caddy, smoke test por HTTPS) y un servidor simulado en Docker para probarlo sin contratar nada. **Verificado solo en la simulación, no en un VPS real**: faltan DNS, Let's Encrypt y firewall (ver `deploy/vps/README.md`) |
-| `ministock-v1` | 13a. MiniStock, solución de referencia del **backend**: `ministock/` (checkout transaccional con bloqueo optimista, anulación, recepción de compras, ajustes, reportes y roles `SELLER`/`ADMIN`). **Falta** la consulta Flutter y el despliegue; ver `ministock/README.md` |
+| `ministock-v1` | 13a. MiniStock, solución de referencia del **backend**: `ministock/` (checkout transaccional con bloqueo optimista, anulación, recepción de compras, ajustes, reportes y roles `SELLER`/`ADMIN`). **Falta** el despliegue y el escaneo con cámara; ver `ministock/README.md` |
 
 ## Tests
 

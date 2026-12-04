@@ -41,7 +41,7 @@ import tools.jackson.databind.ObjectMapper;
 @IntegrationTest
 @ExtendWith(MockitoExtension.class)
 @AutoConfigureMockMvc
-@WithMockUser
+@WithMockUser(authorities = "ROLE_ADMIN")
 class StockMovementResourceIT {
 
     private static final MovementType DEFAULT_TYPE = MovementType.PURCHASE;

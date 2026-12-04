@@ -31,7 +31,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureMockMvc
-@WithMockUser
+@WithMockUser(authorities = "ROLE_ADMIN")
 class CategoryResourceIT {
 
     private static final String DEFAULT_NAME = "AAAAAAAAAA";

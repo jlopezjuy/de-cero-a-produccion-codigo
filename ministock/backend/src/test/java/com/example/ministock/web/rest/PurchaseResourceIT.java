@@ -45,7 +45,7 @@ import tools.jackson.databind.ObjectMapper;
 @IntegrationTest
 @ExtendWith(MockitoExtension.class)
 @AutoConfigureMockMvc
-@WithMockUser
+@WithMockUser(authorities = "ROLE_ADMIN")
 class PurchaseResourceIT {
 
     private static final Instant DEFAULT_ORDERED_AT = Instant.ofEpochMilli(0L);
@@ -319,7 +319,7 @@ class PurchaseResourceIT {
         Purchase updatedPurchase = purchaseRepository.findById(purchase.getId()).orElseThrow();
         // Disconnect from session so that the updates on updatedPurchase are not directly saved in db
         em.detach(updatedPurchase);
-        updatedPurchase.orderedAt(UPDATED_ORDERED_AT).receivedAt(UPDATED_RECEIVED_AT).status(UPDATED_STATUS).total(UPDATED_TOTAL);
+        updatedPurchase.orderedAt(UPDATED_ORDERED_AT).total(UPDATED_TOTAL); // status and receivedAt are not writable here (RF6)
         PurchaseDTO purchaseDTO = purchaseMapper.toDto(updatedPurchase);
 
         restPurchaseMockMvc
@@ -409,7 +409,7 @@ class PurchaseResourceIT {
         Purchase partialUpdatedPurchase = new Purchase();
         partialUpdatedPurchase.setId(purchase.getId());
 
-        partialUpdatedPurchase.status(UPDATED_STATUS);
+        partialUpdatedPurchase.total(UPDATED_TOTAL); // status is not writable here (RF6)
 
         restPurchaseMockMvc
             .perform(
@@ -437,7 +437,7 @@ class PurchaseResourceIT {
         Purchase partialUpdatedPurchase = new Purchase();
         partialUpdatedPurchase.setId(purchase.getId());
 
-        partialUpdatedPurchase.orderedAt(UPDATED_ORDERED_AT).receivedAt(UPDATED_RECEIVED_AT).status(UPDATED_STATUS).total(UPDATED_TOTAL);
+        partialUpdatedPurchase.orderedAt(UPDATED_ORDERED_AT).receivedAt(DEFAULT_RECEIVED_AT).status(DEFAULT_STATUS).total(UPDATED_TOTAL); // status and receivedAt are not writable here (RF6): they stay as they were
 
         restPurchaseMockMvc
             .perform(

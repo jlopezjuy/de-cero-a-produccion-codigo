@@ -43,7 +43,7 @@ import tools.jackson.databind.ObjectMapper;
 @IntegrationTest
 @ExtendWith(MockitoExtension.class)
 @AutoConfigureMockMvc
-@WithMockUser
+@WithMockUser(authorities = "ROLE_ADMIN")
 class PurchaseItemResourceIT {
 
     private static final Integer DEFAULT_QUANTITY = 1;
@@ -153,7 +153,7 @@ class PurchaseItemResourceIT {
     @AfterEach
     void cleanup() {
         if (insertedPurchaseItem != null) {
-            purchaseItemRepository.delete(insertedPurchaseItem);
+            purchaseItemRepository.deleteById(insertedPurchaseItem.getId());
             insertedPurchaseItem = null;
         }
     }

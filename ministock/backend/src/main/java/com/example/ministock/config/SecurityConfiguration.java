@@ -45,6 +45,28 @@ public class SecurityConfiguration {
                     .requestMatchers("/api/account/reset-password/init").permitAll()
                     .requestMatchers("/api/account/reset-password/finish").permitAll()
                     .requestMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
+                    // Sellers sell and look things up; the books, the catalogue and the stock are for administrators.
+                    // First match wins, so the order below matters.
+                    .requestMatchers(HttpMethod.POST, "/api/sales/checkout").hasAnyAuthority(AuthoritiesConstants.ADMIN, AuthoritiesConstants.SELLER)
+                    .requestMatchers(HttpMethod.POST, "/api/sales/*/cancel").hasAuthority(AuthoritiesConstants.ADMIN)
+                    // Generic writes that would change sales or stock without going through the domain are closed for everyone.
+                    .requestMatchers(HttpMethod.POST, "/api/sales/**", "/api/sale-items/**", "/api/stock-movements/**").denyAll()
+                    .requestMatchers(HttpMethod.PUT, "/api/sales/**", "/api/sale-items/**", "/api/stock-movements/**").denyAll()
+                    .requestMatchers(HttpMethod.PATCH, "/api/sales/**", "/api/sale-items/**", "/api/stock-movements/**").denyAll()
+                    .requestMatchers(HttpMethod.DELETE, "/api/sales/**", "/api/sale-items/**", "/api/stock-movements/**").denyAll()
+                    .requestMatchers("/api/customers/**").hasAnyAuthority(AuthoritiesConstants.ADMIN, AuthoritiesConstants.SELLER)
+                    .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/categories/**", "/api/sales/**", "/api/sale-items/**")
+                        .hasAnyAuthority(AuthoritiesConstants.ADMIN, AuthoritiesConstants.SELLER)
+                    .requestMatchers(
+                        "/api/products/**",
+                        "/api/categories/**",
+                        "/api/suppliers/**",
+                        "/api/purchases/**",
+                        "/api/purchase-items/**",
+                        "/api/stock-movements/**",
+                        "/api/stock-adjustments/**",
+                        "/api/reports/**"
+                    ).hasAuthority(AuthoritiesConstants.ADMIN)
                     .requestMatchers("/api/**").authenticated()
                     .requestMatchers("/v3/api-docs/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .requestMatchers("/management/health").permitAll()

@@ -1,6 +1,8 @@
 package com.example.ministock.service;
 
 import com.example.ministock.domain.Purchase;
+import com.example.ministock.domain.enumeration.PurchaseStatus;
+import java.time.Instant;
 import com.example.ministock.repository.PurchaseRepository;
 import com.example.ministock.service.dto.PurchaseDTO;
 import com.example.ministock.service.mapper.PurchaseMapper;
@@ -39,6 +41,9 @@ public class PurchaseService {
     public PurchaseDTO save(PurchaseDTO purchaseDTO) {
         LOG.debug("Request to save Purchase : {}", purchaseDTO);
         Purchase purchase = purchaseMapper.toEntity(purchaseDTO);
+        // RF6: a purchase is born a draft; only "receive" moves it forward.
+        purchase.setStatus(PurchaseStatus.DRAFT);
+        purchase.setReceivedAt(null);
         purchase = purchaseRepository.save(purchase);
         return purchaseMapper.toDto(purchase);
     }
@@ -51,7 +56,10 @@ public class PurchaseService {
      */
     public PurchaseDTO update(PurchaseDTO purchaseDTO) {
         LOG.debug("Request to update Purchase : {}", purchaseDTO);
+        Purchase existing = requireDraft(purchaseDTO.getId());
         Purchase purchase = purchaseMapper.toEntity(purchaseDTO);
+        purchase.setStatus(existing.getStatus());
+        purchase.setReceivedAt(existing.getReceivedAt());
         purchase = purchaseRepository.save(purchase);
         return purchaseMapper.toDto(purchase);
     }
@@ -65,10 +73,15 @@ public class PurchaseService {
     public Optional<PurchaseDTO> partialUpdate(PurchaseDTO purchaseDTO) {
         LOG.debug("Request to partially update Purchase : {}", purchaseDTO);
 
+        requireDraft(purchaseDTO.getId());
         return purchaseRepository
             .findById(purchaseDTO.getId())
             .map(existingPurchase -> {
+                PurchaseStatus status = existingPurchase.getStatus();
+                Instant receivedAt = existingPurchase.getReceivedAt();
                 purchaseMapper.partialUpdate(existingPurchase, purchaseDTO);
+                existingPurchase.setStatus(status);
+                existingPurchase.setReceivedAt(receivedAt);
 
                 return existingPurchase;
             })
@@ -116,6 +129,16 @@ public class PurchaseService {
      */
     public void delete(Long id) {
         LOG.debug("Request to delete Purchase : {}", id);
+        purchaseRepository.findById(id).ifPresent(purchase -> requireDraft(purchase.getId()));
         purchaseRepository.deleteById(id);
+    }
+
+    /** RF6: a received purchase already moved the stock, so it can no longer be edited or deleted. */
+    private Purchase requireDraft(Long id) {
+        Purchase purchase = purchaseRepository.findById(id).orElseThrow();
+        if (purchase.getStatus() != PurchaseStatus.DRAFT) {
+            throw new StockConflictException("purchasenotdraft", "Purchase " + id + " is " + purchase.getStatus() + ": only a draft can be changed.");
+        }
+        return purchase;
     }
 }

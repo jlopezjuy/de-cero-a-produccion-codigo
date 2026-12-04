@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Written by hand: JDL cannot express this rule. -->
+    <changeSet id="20261203130000-1" author="agendasaas" dbms="postgresql">
+        <comment>An employee cannot have two active bookings whose time ranges overlap (RF6). company_id is part of the key so the rule is per tenant.</comment>
+        <sql>CREATE EXTENSION IF NOT EXISTS btree_gist</sql>
+        <sql>
+            ALTER TABLE booking
+              ADD CONSTRAINT booking_no_overlap
+              EXCLUDE USING gist (
+                company_id WITH =,
+                employee_id WITH =,
+                tsrange(start_at, end_at, '[)') WITH &amp;&amp;
+              ) WHERE (status &lt;&gt; 'CANCELLED')
+        </sql>
+        <rollback>
+            <sql>ALTER TABLE booking DROP CONSTRAINT booking_no_overlap</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

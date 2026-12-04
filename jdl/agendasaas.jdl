@@ -1,0 +1,91 @@
+application {
+  config {
+    baseName agendasaas
+    applicationType monolith
+    packageName com.example.agendasaas
+    authenticationType jwt
+    databaseType sql
+    prodDatabaseType postgresql
+    devDatabaseType postgresql
+    buildTool maven
+    skipClient true
+    nativeLanguage es
+    languages [es]
+  }
+  entities *
+}
+
+enum MemberRole { OWNER, MANAGER, STAFF }
+enum BookingStatus { PENDING, CONFIRMED, CANCELLED, COMPLETED, NO_SHOW }
+enum Weekday { MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY }
+
+/** Tenant: every business row belongs to one company. */
+entity Company {
+  name String required maxlength(120)
+  slug String required unique pattern(/^[a-z0-9-]{3,40}$/)
+  timezone String required maxlength(40)
+  active Boolean required
+}
+/** Links a platform user to a company with a role. */
+entity Membership {
+  role MemberRole required
+  active Boolean required
+}
+entity Branch {
+  name String required maxlength(80)
+  address String maxlength(200)
+  phone String maxlength(30)
+}
+entity Employee {
+  displayName String required maxlength(80)
+  active Boolean required
+}
+entity ServiceOffering {
+  name String required maxlength(80)
+  durationMinutes Integer required min(5) max(480)
+  price BigDecimal min(0)
+  active Boolean required
+}
+entity WorkingHours {
+  weekday Weekday required
+  startTime LocalTime required
+  endTime LocalTime required
+}
+entity Customer {
+  fullName String required maxlength(120)
+  email String maxlength(120)
+  phone String maxlength(30)
+}
+entity Booking {
+  startAt Instant required
+  endAt Instant required
+  status BookingStatus required
+  notes String maxlength(500)
+}
+
+relationship ManyToOne {
+  Membership{company(name) required} to Company
+  Membership{user(login) required} to User with builtInEntity
+  Branch{company(name) required} to Company
+  Employee{company(name) required} to Company
+  Employee{branch(name) required} to Branch
+  Employee{user(login)} to User with builtInEntity
+  ServiceOffering{company(name) required} to Company
+  WorkingHours{company(name) required} to Company
+  WorkingHours{employee(displayName) required} to Employee
+  Customer{company(name) required} to Company
+  Customer{user(login)} to User with builtInEntity
+  Booking{company(name) required} to Company
+  Booking{branch(name) required} to Branch
+  Booking{employee(displayName) required} to Employee
+  Booking{service(name) required} to ServiceOffering
+  Booking{customer(fullName) required} to Customer
+}
+relationship ManyToMany {
+  Employee{services(name)} to ServiceOffering{employees}
+}
+
+dto * with mapstruct
+service * with serviceClass
+paginate Booking, Customer, Employee with pagination
+filter Booking

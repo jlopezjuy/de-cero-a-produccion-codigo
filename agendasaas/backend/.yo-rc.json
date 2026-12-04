@@ -1,0 +1,20 @@
+{
+  "generator-jhipster": {
+    "applicationType": "monolith",
+    "authenticationType": "jwt",
+    "baseName": "agendasaas",
+    "buildTool": "maven",
+    "creationTimestamp": 1702404141426,
+    "databaseType": "sql",
+    "devDatabaseType": "postgresql",
+    "entities": ["Company", "Membership", "Branch", "Employee", "ServiceOffering", "WorkingHours", "Customer", "Booking"],
+    "jhipsterVersion": "9.4.0",
+    "jwtSecretKey": "ODNmNDllODY4YzM4OGEzODQzMGQ5MjJmMGZjOTlhM2Y3NzI0MWRhMDdiNGNiMDAzYjU1NDdiZmJjMWNlMzI5ZDNkNTljZmVmZDM4NmZjYzMyMjg5NTU4OTM5YzAxNzYzNDNlNTBjYzQ0OGVhZGM0MjMwNzZlODY4ZmE2NGE0N2E=",
+    "languages": ["es"],
+    "lastLiquibaseTimestamp": 1702404621000,
+    "nativeLanguage": "es",
+    "packageName": "com.example.agendasaas",
+    "prodDatabaseType": "postgresql",
+    "skipClient": true
+  }
+}

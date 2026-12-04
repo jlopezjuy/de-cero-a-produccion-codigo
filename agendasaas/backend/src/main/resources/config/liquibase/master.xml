@@ -30,5 +30,6 @@
     <include file="config/liquibase/changelog/20231212181021_added_entity_constraints_Booking.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
     <include file="config/liquibase/changelog/20261203130000_booking_no_overlap.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261203140000_company_brand.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

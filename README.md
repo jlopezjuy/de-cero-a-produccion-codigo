@@ -41,7 +41,7 @@ Companion code for the book *De cero a producción*. Each chapter ends at a Git 
 | `cap11-ci` | 11. CI: `.github/workflows/ci.yml` con cinco jobs (backend, web, mobile, stack, repository) y `scripts/ci-local.sh`, que corre los mismos comandos en tu máquina. **Verde en GitHub Actions con los cinco jobs** (ver el historial de `main`) |
 | `cap12-vps` | 12. Despliegue con HTTPS: `deploy/vps/` (aprovisionar, desplegar con Caddy, smoke test por HTTPS) y un servidor simulado en Docker para probarlo sin contratar nada. **Verificado solo en la simulación, no en un VPS real**: faltan DNS, Let's Encrypt y firewall (ver `deploy/vps/README.md`) |
 | `ministock-v1` | 13a. MiniStock, solución de referencia del **backend**: `ministock/` (checkout transaccional con bloqueo optimista, anulación, recepción de compras, ajustes, reportes y roles `SELLER`/`ADMIN`). **Falta** el escaneo con cámara y el servidor real; el stack Docker está en `ministock/deploy/`; ver `ministock/README.md` |
-| `agendasaas-v1` | 13b. AgendaSaaS, **backend multi-tenant**: `agendasaas/` (una base, `company_id` filtrado por Hibernate `@TenantId`, tenant solo desde el JWT, roles `OWNER`/`MANAGER`/`STAFF`, sin solapamientos por empleado). **Falta** el panel Angular, la app Flutter y el despliegue; ver `agendasaas/README.md` |
+| `agendasaas-v1` | 13b. AgendaSaaS, **backend multi-tenant**: `agendasaas/` (una base, `company_id` filtrado por Hibernate `@TenantId`, tenant solo desde el JWT, roles `OWNER`/`MANAGER`/`STAFF`, sin solapamientos por empleado). más el **panel Angular** `agendasaas/web/` con la marca de cada empresa (color y esquinas con contraste AA validado al guardar). **Falta** la app Flutter y el despliegue; ver `agendasaas/README.md` |
 
 ## Tests
 

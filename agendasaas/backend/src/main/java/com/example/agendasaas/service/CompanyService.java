@@ -39,6 +39,7 @@ public class CompanyService {
      */
     public CompanyDTO save(CompanyDTO companyDTO) {
         LOG.debug("Request to save Company : {}", companyDTO);
+        BrandRules.validate(companyDTO.getBrandColor(), companyDTO.getRadiusPx());
         Company company = companyMapper.toEntity(companyDTO);
         company = companyRepository.save(company);
         return companyMapper.toDto(company);
@@ -52,6 +53,7 @@ public class CompanyService {
      */
     public CompanyDTO update(CompanyDTO companyDTO) {
         LOG.debug("Request to update Company : {}", companyDTO);
+        BrandRules.validate(companyDTO.getBrandColor(), companyDTO.getRadiusPx());
         Company company = companyMapper.toEntity(companyDTO);
         company = companyRepository.save(company);
         return companyMapper.toDto(company);
@@ -66,6 +68,7 @@ public class CompanyService {
     public Optional<CompanyDTO> partialUpdate(CompanyDTO companyDTO) {
         LOG.debug("Request to partially update Company : {}", companyDTO);
 
+        BrandRules.validate(companyDTO.getBrandColor(), companyDTO.getRadiusPx());
         return companyRepository
             .findById(companyDTO.getId())
             .map(existingCompany -> {

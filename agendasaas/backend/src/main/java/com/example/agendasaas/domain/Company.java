@@ -44,7 +44,31 @@ public class Company implements Serializable {
     @Column(name = "active", nullable = false)
     private Boolean active;
 
+    /** Brand colour as #RRGGBB, validated for contrast when saved (BrandRules). Null: the default. */
+    @Column(name = "brand_color", length = 7)
+    private String brandColor;
+
+    /** Corner radius in px, 4 to 12. Null: the default. */
+    @Column(name = "radius_px")
+    private Integer radiusPx;
+
     // jhipster-needle-entity-add-field - JHipster will add fields here
+
+    public String getBrandColor() {
+        return this.brandColor;
+    }
+
+    public void setBrandColor(String brandColor) {
+        this.brandColor = brandColor;
+    }
+
+    public Integer getRadiusPx() {
+        return this.radiusPx;
+    }
+
+    public void setRadiusPx(Integer radiusPx) {
+        this.radiusPx = radiusPx;
+    }
 
     public Long getId() {
         return this.id;

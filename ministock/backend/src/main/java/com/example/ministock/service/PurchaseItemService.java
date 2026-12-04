@@ -1,6 +1,9 @@
 package com.example.ministock.service;
 
 import com.example.ministock.domain.PurchaseItem;
+import com.example.ministock.domain.enumeration.PurchaseStatus;
+import com.example.ministock.repository.ProductRepository;
+import com.example.ministock.repository.PurchaseRepository;
 import com.example.ministock.repository.PurchaseItemRepository;
 import com.example.ministock.service.dto.PurchaseItemDTO;
 import com.example.ministock.service.mapper.PurchaseItemMapper;
@@ -26,7 +29,18 @@ public class PurchaseItemService {
 
     private final PurchaseItemMapper purchaseItemMapper;
 
-    public PurchaseItemService(PurchaseItemRepository purchaseItemRepository, PurchaseItemMapper purchaseItemMapper) {
+    private final PurchaseRepository purchaseRepository;
+
+    private final ProductRepository productRepository;
+
+    public PurchaseItemService(
+        PurchaseItemRepository purchaseItemRepository,
+        PurchaseItemMapper purchaseItemMapper,
+        PurchaseRepository purchaseRepository,
+        ProductRepository productRepository
+    ) {
+        this.productRepository = productRepository;
+        this.purchaseRepository = purchaseRepository;
         this.purchaseItemRepository = purchaseItemRepository;
         this.purchaseItemMapper = purchaseItemMapper;
     }
@@ -39,7 +53,9 @@ public class PurchaseItemService {
      */
     public PurchaseItemDTO save(PurchaseItemDTO purchaseItemDTO) {
         LOG.debug("Request to save PurchaseItem : {}", purchaseItemDTO);
+        requireDraft(purchaseItemDTO.getPurchase().getId());
         PurchaseItem purchaseItem = purchaseItemMapper.toEntity(purchaseItemDTO);
+        purchaseItem.setProduct(productRepository.getReferenceById(purchaseItemDTO.getProduct().getId()));
         purchaseItem = purchaseItemRepository.save(purchaseItem);
         return purchaseItemMapper.toDto(purchaseItem);
     }
@@ -52,7 +68,11 @@ public class PurchaseItemService {
      */
     public PurchaseItemDTO update(PurchaseItemDTO purchaseItemDTO) {
         LOG.debug("Request to update PurchaseItem : {}", purchaseItemDTO);
+        // RF6: both the purchase the item is in and the one it is moving to must still be drafts.
+        requireDraft(purchaseItemRepository.findById(purchaseItemDTO.getId()).orElseThrow().getPurchase().getId());
+        requireDraft(purchaseItemDTO.getPurchase().getId());
         PurchaseItem purchaseItem = purchaseItemMapper.toEntity(purchaseItemDTO);
+        purchaseItem.setProduct(productRepository.getReferenceById(purchaseItemDTO.getProduct().getId()));
         purchaseItem = purchaseItemRepository.save(purchaseItem);
         return purchaseItemMapper.toDto(purchaseItem);
     }
@@ -69,6 +89,7 @@ public class PurchaseItemService {
         return purchaseItemRepository
             .findById(purchaseItemDTO.getId())
             .map(existingPurchaseItem -> {
+                requireDraft(existingPurchaseItem.getPurchase().getId());
                 purchaseItemMapper.partialUpdate(existingPurchaseItem, purchaseItemDTO);
 
                 return existingPurchaseItem;
@@ -120,6 +141,17 @@ public class PurchaseItemService {
      */
     public void delete(Long id) {
         LOG.debug("Request to delete PurchaseItem : {}", id);
+        purchaseItemRepository.findById(id).ifPresent(item -> requireDraft(item.getPurchase().getId()));
         purchaseItemRepository.deleteById(id);
+    }
+
+    /** RF6: a received purchase already moved the stock, so its items are frozen. */
+    private void requireDraft(Long purchaseId) {
+        purchaseRepository
+            .findById(purchaseId)
+            .filter(purchase -> purchase.getStatus() != PurchaseStatus.DRAFT)
+            .ifPresent(purchase -> {
+                throw new StockConflictException("purchasenotdraft", "Purchase " + purchaseId + " is " + purchase.getStatus() + ": its items cannot change.");
+            });
     }
 }

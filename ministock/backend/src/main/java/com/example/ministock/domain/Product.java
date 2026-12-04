@@ -68,6 +68,14 @@ public class Product implements Serializable {
     @Column(name = "active", nullable = false)
     private Boolean active;
 
+    /**
+     * Optimistic lock: two sales that read the same stock cannot both write it. Added after generation (Liquibase
+     * changeset 20261203120000_stock_rules); it is not in the JDL and not in the DTO.
+     */
+    @jakarta.persistence.Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     @ManyToOne(optional = false)
     @NotNull
     private Category category;
@@ -192,6 +200,14 @@ public class Product implements Serializable {
 
     public void setMinStock(Integer minStock) {
         this.minStock = minStock;
+    }
+
+    public Long getVersion() {
+        return this.version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 
     public Boolean getActive() {

@@ -98,6 +98,10 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
             ex instanceof com.example.ministock.service.InvalidPasswordException
         ) return (ProblemDetailWithCause) new InvalidPasswordException().getBody();
 
+        if (ex instanceof com.example.ministock.service.StockConflictException conflict) return (ProblemDetailWithCause) new StockConflictProblem(
+            conflict
+        ).getBody();
+
         if (
             ex instanceof ErrorResponseException exp && exp.getBody() instanceof ProblemDetailWithCause problemDetailWithCause
         ) return problemDetailWithCause;

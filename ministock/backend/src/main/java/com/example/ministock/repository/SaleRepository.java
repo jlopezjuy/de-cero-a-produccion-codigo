@@ -14,6 +14,20 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface SaleRepository extends JpaRepository<Sale, Long>, JpaSpecificationExecutor<Sale> {
+    @Query(
+        "select sale.paymentMethod, count(sale), coalesce(sum(sale.total), 0) from Sale sale " +
+        "where sale.status = com.example.ministock.domain.enumeration.SaleStatus.COMPLETED and sale.soldAt >= :from and sale.soldAt < :to " +
+        "group by sale.paymentMethod order by sale.paymentMethod"
+    )
+    List<Object[]> totalsByPaymentMethod(@Param("from") java.time.Instant from, @Param("to") java.time.Instant to);
+
+    @Query(
+        "select sale.seller.login, count(sale), coalesce(sum(sale.total), 0) from Sale sale " +
+        "where sale.status = com.example.ministock.domain.enumeration.SaleStatus.COMPLETED and sale.soldAt >= :from and sale.soldAt < :to " +
+        "group by sale.seller.login order by sale.seller.login"
+    )
+    List<Object[]> totalsBySeller(@Param("from") java.time.Instant from, @Param("to") java.time.Instant to);
+
     @Query("select sale from Sale sale where sale.seller.login = ?#{authentication.name}")
     List<Sale> findBySellerIsCurrentUser();
 

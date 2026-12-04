@@ -44,7 +44,7 @@ import tools.jackson.databind.ObjectMapper;
 @IntegrationTest
 @ExtendWith(MockitoExtension.class)
 @AutoConfigureMockMvc
-@WithMockUser
+@WithMockUser(authorities = "ROLE_ADMIN")
 class ProductResourceIT {
 
     private static final String DEFAULT_SKU = "AAAAAAAAAA";
@@ -177,7 +177,7 @@ class ProductResourceIT {
     @AfterEach
     void cleanup() {
         if (insertedProduct != null) {
-            productRepository.delete(insertedProduct);
+            productRepository.deleteById(insertedProduct.getId());
             insertedProduct = null;
         }
     }
@@ -1055,7 +1055,6 @@ class ProductResourceIT {
             .description(UPDATED_DESCRIPTION)
             .salePrice(UPDATED_SALE_PRICE)
             .costPrice(UPDATED_COST_PRICE)
-            .stock(UPDATED_STOCK)
             .minStock(UPDATED_MIN_STOCK)
             .active(UPDATED_ACTIVE);
         ProductDTO productDTO = productMapper.toDto(updatedProduct);
@@ -1147,7 +1146,6 @@ class ProductResourceIT {
             .name(UPDATED_NAME)
             .salePrice(UPDATED_SALE_PRICE)
             .costPrice(UPDATED_COST_PRICE)
-            .stock(UPDATED_STOCK)
             .minStock(UPDATED_MIN_STOCK)
             .active(UPDATED_ACTIVE);
 
@@ -1184,7 +1182,7 @@ class ProductResourceIT {
             .description(UPDATED_DESCRIPTION)
             .salePrice(UPDATED_SALE_PRICE)
             .costPrice(UPDATED_COST_PRICE)
-            .stock(UPDATED_STOCK)
+            .stock(DEFAULT_STOCK) // the stock is not writable here (RNF1): it stays as it was
             .minStock(UPDATED_MIN_STOCK)
             .active(UPDATED_ACTIVE);
 

@@ -14,6 +14,10 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
+    /** CU6: active products strictly below their minimum, the emptiest first. */
+    @Query("select product from Product product where product.active = true and product.stock < product.minStock order by product.stock, product.name")
+    List<Product> findLowStock();
+
     default Optional<Product> findOneWithEagerRelationships(Long id) {
         return this.findOneWithToOneRelationships(id);
     }

@@ -39,6 +39,8 @@ public class ProductService {
     public ProductDTO save(ProductDTO productDTO) {
         LOG.debug("Request to save Product : {}", productDTO);
         Product product = productMapper.toEntity(productDTO);
+        // RNF1: stock changes only through sales, purchases and adjustments, which leave a movement. A new product starts empty.
+        product.setStock(0);
         product = productRepository.save(product);
         return productMapper.toDto(product);
     }
@@ -51,7 +53,11 @@ public class ProductService {
      */
     public ProductDTO update(ProductDTO productDTO) {
         LOG.debug("Request to update Product : {}", productDTO);
+        Product existing = productRepository.findById(productDTO.getId()).orElseThrow();
         Product product = productMapper.toEntity(productDTO);
+        // RNF1: whatever stock the client sends is ignored. The version keeps the optimistic lock working across this replace.
+        product.setStock(existing.getStock());
+        product.setVersion(existing.getVersion());
         product = productRepository.save(product);
         return productMapper.toDto(product);
     }
@@ -68,7 +74,9 @@ public class ProductService {
         return productRepository
             .findById(productDTO.getId())
             .map(existingProduct -> {
+                int stock = existingProduct.getStock(); // RNF1: stock is not writable here
                 productMapper.partialUpdate(existingProduct, productDTO);
+                existingProduct.setStock(stock);
 
                 return existingProduct;
             })

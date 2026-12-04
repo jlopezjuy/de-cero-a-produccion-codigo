@@ -14,6 +14,8 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface PurchaseItemRepository extends JpaRepository<PurchaseItem, Long> {
+    List<PurchaseItem> findByPurchaseId(Long purchaseId);
+
     default Optional<PurchaseItem> findOneWithEagerRelationships(Long id) {
         return this.findOneWithToOneRelationships(id);
     }

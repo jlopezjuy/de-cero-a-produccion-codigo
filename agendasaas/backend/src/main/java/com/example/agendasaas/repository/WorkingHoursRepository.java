@@ -14,6 +14,8 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface WorkingHoursRepository extends JpaRepository<WorkingHours, Long> {
+    List<WorkingHours> findByEmployeeIdAndWeekday(Long employeeId, com.example.agendasaas.domain.enumeration.Weekday weekday);
+
     default Optional<WorkingHours> findOneWithEagerRelationships(Long id) {
         return this.findOneWithToOneRelationships(id);
     }

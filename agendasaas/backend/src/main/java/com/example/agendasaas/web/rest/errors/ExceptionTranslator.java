@@ -118,6 +118,16 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
             .withTitle("Conflict")
             .withDetail(ex.getMessage())
             .build();
+        if (ex instanceof com.example.agendasaas.service.ResourceNotFoundException) return ProblemDetailWithCauseBuilder.instance()
+            .withStatus(HttpStatus.NOT_FOUND.value())
+            .withTitle("Not Found")
+            .withDetail(ex.getMessage())
+            .build();
+        if (ex instanceof com.example.agendasaas.service.ConflictException) return ProblemDetailWithCauseBuilder.instance()
+            .withStatus(HttpStatus.CONFLICT.value())
+            .withTitle("Conflict")
+            .withDetail(ex.getMessage())
+            .build();
         if (ex instanceof com.example.agendasaas.security.TenantMismatchException) return ProblemDetailWithCauseBuilder.instance()
             .withStatus(HttpStatus.FORBIDDEN.value())
             .withTitle("Forbidden")

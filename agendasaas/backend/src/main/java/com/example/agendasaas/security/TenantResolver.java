@@ -24,6 +24,8 @@ public class TenantResolver implements CurrentTenantIdentifierResolver<Long>, Hi
     public static final Long NO_TENANT = -1L;
     public static final Long ROOT = 0L;
 
+    private static final ThreadLocal<Long> ACTING_AS = new ThreadLocal<>();
+
     private final boolean unauthenticatedIsRoot;
 
     public TenantResolver(@Value("${application.tenancy.unauthenticated-is-root:false}") boolean unauthenticatedIsRoot) {
@@ -32,11 +34,34 @@ public class TenantResolver implements CurrentTenantIdentifierResolver<Long>, Hi
 
     @Override
     public Long resolveCurrentTenantIdentifier() {
+        Long acting = ACTING_AS.get();
+        if (acting != null) {
+            return acting;
+        }
         if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken jwt) {
             Object claim = jwt.getToken().getClaims().get(TENANT_CLAIM);
             return claim instanceof Number n ? n.longValue() : NO_TENANT;
         }
         return unauthenticatedIsRoot ? ROOT : NO_TENANT;
+    }
+
+    /**
+     * Runs the work as the given company, for the one flow that has no token yet: a customer signing up. The id is
+     * never read from a request; the caller resolved it from a public slug. It must start the transaction inside
+     * the work, because Hibernate fixes the tenant when the session opens.
+     */
+    public <T> T runAs(Long companyId, java.util.function.Supplier<T> work) {
+        Long previous = ACTING_AS.get();
+        ACTING_AS.set(companyId);
+        try {
+            return work.get();
+        } finally {
+            if (previous == null) {
+                ACTING_AS.remove();
+            } else {
+                ACTING_AS.set(previous);
+            }
+        }
     }
 
     @Override

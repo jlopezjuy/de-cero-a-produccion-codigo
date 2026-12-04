@@ -15,7 +15,7 @@ application {
   entities *
 }
 
-enum MemberRole { OWNER, MANAGER, STAFF }
+enum MemberRole { OWNER, MANAGER, STAFF, CUSTOMER }
 enum BookingStatus { PENDING, CONFIRMED, CANCELLED, COMPLETED, NO_SHOW }
 enum Weekday { MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY }
 

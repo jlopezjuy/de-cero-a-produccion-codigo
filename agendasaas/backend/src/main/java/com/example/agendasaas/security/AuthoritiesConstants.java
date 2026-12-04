@@ -16,6 +16,9 @@ public final class AuthoritiesConstants {
 
     public static final String STAFF = "ROLE_STAFF";
 
+    /** A person who books in a company from the mobile app. Not part of the company's staff. */
+    public static final String CUSTOMER = "ROLE_CUSTOMER";
+
     public static final String ANONYMOUS = "ROLE_ANONYMOUS";
 
     private AuthoritiesConstants() {}

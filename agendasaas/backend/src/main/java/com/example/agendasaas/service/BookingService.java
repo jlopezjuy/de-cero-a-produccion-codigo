@@ -73,6 +73,14 @@ public class BookingService {
         }
     }
 
+    /** Persists a booking built by the server (not by a DTO): same overlap rules and the same 409 when two requests race. */
+    public Booking create(Booking booking) {
+        return reportingOverlaps(() -> {
+            rejectOverlap(booking);
+            return bookingRepository.saveAndFlush(booking);
+        });
+    }
+
     /**
      * Save a booking.
      *

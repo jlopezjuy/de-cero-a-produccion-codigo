@@ -58,4 +58,26 @@ public interface BookingRepository extends JpaRepository<Booking, Long>, JpaSpec
         @Param("endAt") java.time.Instant endAt,
         @Param("excludedId") Long excludedId
     );
+
+    /** Active bookings of the employee that touch [from, to): what the availability of a day subtracts. */
+    @Query(
+        """
+        select b from Booking b
+        where b.employee.id = :employeeId
+          and b.status <> com.example.agendasaas.domain.enumeration.BookingStatus.CANCELLED
+          and b.startAt < :to and b.endAt > :from
+        """
+    )
+    List<Booking> findActiveBetween(@Param("employeeId") Long employeeId, @Param("from") java.time.Instant from, @Param("to") java.time.Instant to);
+
+    /** The bookings of one customer, newest first, with what a list needs already loaded. */
+    @Query(
+        """
+        select b from Booking b
+        join fetch b.employee join fetch b.service join fetch b.branch
+        where b.customer.id = :customerId
+        order by b.startAt desc
+        """
+    )
+    List<Booking> findOfCustomer(@Param("customerId") Long customerId);
 }

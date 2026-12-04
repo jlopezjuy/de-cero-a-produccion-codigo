@@ -1,7 +1,7 @@
 # AgendaSaaS — multi-tenant booking (advanced challenge)
 
 Many small businesses (barbershops, clinics, studios) share one platform. Each company has branches, employees, services, working hours, customers and bookings, and **must never see or change another company's data**.
-This folder holds the **reference solution of the backend** (`backend/`) and the **Angular panel** (`web/`). The Flutter customer app and the deployment are not written yet.
+This folder holds the **reference solution of the backend** (`backend/`) the **Angular panel** (`web/`) and the **Flutter customer app** (`mobile/`). The deployment is not written yet.
 
 ## Run the tests
 
@@ -20,6 +20,7 @@ docker compose -f src/main/docker/postgresql.yml up -d --wait
 ./mvnw -Dspring-boot.run.arguments=--spring.liquibase.contexts=dev      # http://localhost:8080 (dev profile)
 ADMIN_PASSWORD=admin DEMO_PASSWORD=choose-one python3 ../seed/seed_demo.py
 cd ../web && npm ci && npm start                                          # http://localhost:4200
+cd ../mobile && fvm flutter run --dart-define=API_BASE_URL=http://localhost:8080   # business code: barberia-norte, user cliente-norte
 ```
 
 `seed/seed_demo.py` goes through the real API (so every rule applies) and creates two companies: Barbería Norte (owner `dueno-norte`, staff `staff-norte`) and Estética Sur (owner `dueno-sur`, green brand). Sign in with each and compare: they never see each other's data.
@@ -62,7 +63,10 @@ Answers worth knowing: another company's id gives **404** on read, update and de
 - **Booking states are not restricted by the server yet.** The panel only offers sensible transitions (pending → confirmed → attended / no-show, cancel while not finished); a direct `PATCH` can still jump between states.
 - **One active membership per user (MVP).** With zero or several, the token carries no tenant and the user sees nothing. A user who works for two companies needs a company switch; not built.
 - **The company of a row is read-only in the API.** Send it or not: if it is there and is not yours, the request fails with 403. The response of a `POST` shows `company: null` because the relation is a read-only view of the `company_id` column.
-- **Customers do not log in.** `MemberRole` has no customer role, so the customer-facing booking flow (CU4, CU5) is an open design gap, not implemented.
+- **Customers log in (CU4, CU5).** `MemberRole.CUSTOMER` is a membership like the others, so the tenant still comes only from the token. A customer signs up at `POST /api/public/companies/{slug}/signup` (the one call without a token: `TenantResolver.runAs` sets the company for that single transaction) and then uses `/api/me/**`: catalog, free slots, book, list and cancel their own bookings. Customers get 403 on every staff endpoint, including reads.
+- **No email verification for customers (MVP).** The account is active at sign-up. Production would send a confirmation link first.
+- **Any employee does any service.** Free slots are the employee's working hours minus active bookings, on a 15-minute step, in the company's time zone. There is no employee-to-service table yet.
+- **Cancel rule.** A customer can cancel only their own booking while it is open (pending or confirmed) and in the future.
 - **Tests run as "root".** `application.tenancy.unauthenticated-is-root: true` exists only in `src/test/resources/config/application.yml`, so the generated tests (which have no token) are not filtered. In production the same case is "no tenant".
 - **Tenancy tests are not `@Transactional`.** Hibernate fixes the tenant when the session opens; a test transaction would hide the filter. They commit their data and clean it up (`TenantFixtures`).
 - **Two generated tests were adapted:** `@WithMockUser` now carries `ROLE_ADMIN`/`ROLE_OWNER`, and the `PATCH` of a booking moves `startAt` and `endAt` together (a booking cannot end before it starts).

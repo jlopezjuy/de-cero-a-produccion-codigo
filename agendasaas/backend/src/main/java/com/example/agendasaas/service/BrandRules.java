@@ -29,7 +29,7 @@ public final class BrandRules {
             double onPage = contrast(color, PAGE_BACKGROUND);
             if (onWhite < MIN_CONTRAST || onPage < MIN_CONTRAST) {
                 throw new InvalidBrandException(
-                    String.format("The brand colour is too light to read: contrast is %.2f with white text and %.2f on the page, and both need at least 4.5.", onWhite, onPage)
+                    "The brand colour is too light to read: contrast is %.2f with white text and %.2f on the page, and both need at least 4.5.".formatted(onWhite, onPage)
                 );
             }
         }

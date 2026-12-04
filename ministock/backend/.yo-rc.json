@@ -1,0 +1,20 @@
+{
+  "generator-jhipster": {
+    "applicationType": "monolith",
+    "authenticationType": "jwt",
+    "baseName": "ministock",
+    "buildTool": "maven",
+    "creationTimestamp": 1702840529077,
+    "databaseType": "sql",
+    "devDatabaseType": "postgresql",
+    "entities": ["Category", "Supplier", "Customer", "Product", "Purchase", "PurchaseItem", "Sale", "SaleItem", "StockMovement"],
+    "jhipsterVersion": "9.4.0",
+    "jwtSecretKey": "ZGMwODhhN2MzYmIxZDBhOTQxZDA0ZDg3ZjVhY2RlYTc3MjdjOTdmNDg5MDU2ZjU2MjAyMjgyZDgwNjZmNTEzOTA1YWJmNDNmMzllYzNmYTdhNDRmZjBjZmVmZDE3Mjk5ZGQ3YmE2MWIxNTkzYmQwYmQ1MDNiNGI5OGM4NjBjMjA=",
+    "languages": ["es"],
+    "lastLiquibaseTimestamp": 1702841069000,
+    "nativeLanguage": "es",
+    "packageName": "com.example.ministock",
+    "prodDatabaseType": "postgresql",
+    "skipClient": true
+  }
+}

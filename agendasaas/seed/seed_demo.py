@@ -110,7 +110,9 @@ def main():
     service = post("/api/service-offerings", {"name": "Limpieza facial", "durationMinutes": 60, "price": 15000, "active": True}, owner_sur)
     customer = post("/api/customers", {"fullName": "Paula Funes"}, owner_sur)
     post("/api/bookings", {"startAt": at(today, 10), "endAt": at(today, 11), "status": "CONFIRMED", "branch": {"id": branch["id"]}, "employee": {"id": employee["id"]}, "service": {"id": service["id"]}, "customer": {"id": customer["id"]}}, owner_sur)
-    print("demo data: 2 companies, accounts dueno-norte, staff-norte, dueno-sur, 7 bookings")
+    # A customer of Barbería Norte, created the way the mobile app does it: public sign-up by slug, no token.
+    call("POST", "/api/public/companies/barberia-norte/signup", {"login": "cliente-norte", "email": "cliente-norte@example.com", "password": DEMO_PASSWORD, "fullName": "Valentina Rojas", "phone": "11 5555-0199"})
+    print("demo data: 2 companies, accounts dueno-norte, staff-norte, dueno-sur, customer cliente-norte, 7 bookings")
 
 
 if __name__ == "__main__":

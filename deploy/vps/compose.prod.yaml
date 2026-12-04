@@ -1,0 +1,32 @@
+# Production override. Use it together with the base file:
+#   docker compose -f compose.yaml -f vps/compose.prod.yaml up -d --wait
+# Differences from the base stack: nothing but Caddy listens on the host, and Caddy handles HTTPS.
+# Paths are relative to the first file (deploy/).
+services:
+  api:
+    ports: !reset []
+    pull_policy: never # the image is loaded by deploy.sh; never try to pull "dentalturnos-api:local" from a registry
+
+  web:
+    ports: !reset []
+    pull_policy: never
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?run deploy/vps/deploy.sh, which writes DOMAIN into the secrets file}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./vps/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data # keeps the certificates between restarts: losing it means asking Let's Encrypt again
+      - caddyconfig:/config
+
+volumes:
+  caddydata:
+  caddyconfig:

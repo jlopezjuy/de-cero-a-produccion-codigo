@@ -14,6 +14,9 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
+    /** The customer of the signed-in account. Filtered by tenant like any other query. */
+    Optional<Customer> findOneByUserLogin(String login);
+
     @Query("select customer from Customer customer where customer.user.login = ?#{authentication.name}")
     List<Customer> findByUserIsCurrentUser();
 

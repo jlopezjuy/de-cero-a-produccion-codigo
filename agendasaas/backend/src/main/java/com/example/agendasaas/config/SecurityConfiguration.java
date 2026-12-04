@@ -44,12 +44,21 @@ public class SecurityConfiguration {
                     .requestMatchers("/api/activate").permitAll()
                     .requestMatchers("/api/account/reset-password/init").permitAll()
                     .requestMatchers("/api/account/reset-password/finish").permitAll()
+                    // Before an account exists: the welcome screen and the sign-up of a customer.
+                    .requestMatchers("/api/public/**").permitAll()
+                    // The customer app. Customers reach nothing else of the company (see the staff reads below).
+                    .requestMatchers("/api/me/**").hasAuthority(AuthoritiesConstants.CUSTOMER)
                     .requestMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     // Platform: only the platform administrator manages companies and memberships (RF4).
                     .requestMatchers("/api/companies/**", "/api/companies", "/api/memberships/**", "/api/memberships").hasAuthority(AuthoritiesConstants.ADMIN)
                     // The brand of a company: any member reads it (GET below), only the owner changes it.
                     .requestMatchers(HttpMethod.PUT, "/api/my-company/brand").hasAuthority(AuthoritiesConstants.OWNER)
                     // Setup of a company: owners and managers write, every member reads (reads are filtered by tenant).
+                    // The staff's data: a customer is authenticated too, but must not read other customers or bookings.
+                    .requestMatchers(HttpMethod.GET, "/api/customers/**", "/api/customers", "/api/bookings/**", "/api/bookings", "/api/branches/**", "/api/branches", "/api/employees/**", "/api/employees", "/api/service-offerings/**", "/api/service-offerings", "/api/working-hours/**", "/api/working-hours")
+                        .access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(
+                            authentication.get().isAuthenticated() && !(authentication.get() instanceof org.springframework.security.authentication.AnonymousAuthenticationToken) && authentication.get().getAuthorities().stream().noneMatch(a -> AuthoritiesConstants.CUSTOMER.equals(a.getAuthority()))
+                        ))
                     .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                     .requestMatchers("/api/branches/**", "/api/branches", "/api/employees/**", "/api/employees", "/api/service-offerings/**", "/api/service-offerings", "/api/working-hours/**", "/api/working-hours")
                         .hasAnyAuthority(AuthoritiesConstants.OWNER, AuthoritiesConstants.MANAGER)

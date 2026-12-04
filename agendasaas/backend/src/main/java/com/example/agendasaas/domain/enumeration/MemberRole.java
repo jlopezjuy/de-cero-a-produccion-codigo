@@ -7,4 +7,5 @@ public enum MemberRole {
     OWNER,
     MANAGER,
     STAFF,
+    CUSTOMER,
 }

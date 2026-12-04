@@ -1,0 +1,37 @@
+{
+  "annotations": {
+    "changelogDate": "20231212180321"
+  },
+  "applications": ["agendasaas"],
+  "documentation": "Tenant: every business row belongs to one company.",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "name",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "120"
+    },
+    {
+      "fieldName": "slug",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "unique", "pattern"],
+      "fieldValidateRulesPattern": "^[a-z0-9-]{3,40}$"
+    },
+    {
+      "fieldName": "timezone",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "40"
+    },
+    {
+      "fieldName": "active",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    }
+  ],
+  "name": "Company",
+  "relationships": [],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

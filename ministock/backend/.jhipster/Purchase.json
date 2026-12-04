@@ -1,0 +1,51 @@
+{
+  "annotations": {
+    "changelogDate": "20231217192029",
+    "pagination": "pagination"
+  },
+  "applications": ["ministock"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "orderedAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "receivedAt",
+      "fieldType": "Instant"
+    },
+    {
+      "fieldName": "status",
+      "fieldType": "PurchaseStatus",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "DRAFT,RECEIVED,CANCELLED"
+    },
+    {
+      "fieldName": "total",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    }
+  ],
+  "name": "Purchase",
+  "relationships": [
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "supplier",
+      "relationshipName": "supplier",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "purchaseItem",
+      "otherEntityRelationshipName": "purchase",
+      "relationshipName": "items",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

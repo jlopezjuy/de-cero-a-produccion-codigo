@@ -1,0 +1,99 @@
+application {
+  config {
+    baseName ministock
+    applicationType monolith
+    packageName com.example.ministock
+    authenticationType jwt
+    databaseType sql
+    prodDatabaseType postgresql
+    devDatabaseType postgresql
+    buildTool maven
+    skipClient true
+    nativeLanguage es
+    languages [es]
+  }
+  entities *
+}
+
+enum PurchaseStatus { DRAFT, RECEIVED, CANCELLED }
+enum SaleStatus { COMPLETED, CANCELLED }
+enum PaymentMethod { CASH, DEBIT_CARD, CREDIT_CARD, TRANSFER }
+enum MovementType { PURCHASE, SALE, SALE_CANCELLATION, ADJUSTMENT }
+
+entity Category {
+  name String required unique maxlength(60)
+}
+entity Supplier {
+  name String required maxlength(120)
+  taxId String required unique maxlength(20)
+  email String maxlength(120)
+  phone String maxlength(30)
+}
+@Pagination(pagination)
+entity Customer {
+  name String required maxlength(120)
+  documentNumber String unique maxlength(20)
+  email String maxlength(120)
+  phone String maxlength(30)
+}
+@Pagination(pagination)
+entity Product {
+  sku String required unique maxlength(30)
+  barcode String unique maxlength(32)
+  name String required maxlength(120)
+  description String maxlength(500)
+  salePrice BigDecimal required min(0)
+  costPrice BigDecimal required min(0)
+  stock Integer required min(0)
+  minStock Integer required min(0)
+  active Boolean required
+}
+@Pagination(pagination)
+entity Purchase {
+  orderedAt Instant required
+  receivedAt Instant
+  status PurchaseStatus required
+  total BigDecimal required min(0)
+}
+entity PurchaseItem {
+  quantity Integer required min(1)
+  unitCost BigDecimal required min(0)
+}
+@Pagination(pagination)
+entity Sale {
+  soldAt Instant required
+  status SaleStatus required
+  paymentMethod PaymentMethod required
+  total BigDecimal required min(0)
+}
+entity SaleItem {
+  quantity Integer required min(1)
+  unitPrice BigDecimal required min(0)
+}
+@Pagination(pagination)
+entity StockMovement {
+  type MovementType required
+  quantity Integer required
+  stockAfter Integer required min(0)
+  occurredAt Instant required
+  note String maxlength(255)
+}
+
+relationship ManyToOne {
+  Product{category(name) required} to Category
+  Product{supplier(name)} to Supplier
+  Purchase{supplier(name) required} to Supplier
+  PurchaseItem{purchase required} to Purchase{items}
+  PurchaseItem{product(name) required} to Product
+  Sale{customer(name)} to Customer
+  Sale{seller(login) required} to User with builtInEntity
+  SaleItem{sale required} to Sale{items}
+  SaleItem{product(name) required} to Product
+  StockMovement{product(name) required} to Product
+  StockMovement{createdBy(login)} to User with builtInEntity
+}
+
+dto * with mapstruct
+service * with serviceClass
+filter Product, Sale, StockMovement
+readOnly StockMovement

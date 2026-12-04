@@ -1,0 +1,6 @@
+target/
+node_modules/
+.git/
+**/._*
+.DS_Store
+*.log

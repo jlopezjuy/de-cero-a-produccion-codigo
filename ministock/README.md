@@ -49,5 +49,5 @@ The repo path must have no spaces, or the Maven modernizer plugin fails.
 ## Not done
 
 - Camera barcode scanning in the Flutter app (typed or keyboard-wedge input only).
-- Docker/compose and deployment for MiniStock (DentalTurnos has them in `deploy/`).
-- No UI for reports; no demo data (the counter was checked by hand against a dev backend with products created through the API).
+- MiniStock on a real server (HTTPS, firewall, backups). The Docker stack exists and is checked locally and in CI: see `deploy/README.md`.
+- No UI for reports. Demo data exists only in the Docker stack (`DEMO_DATA=true`), not in the dev profile.

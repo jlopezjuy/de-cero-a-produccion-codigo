@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs on your machine the same commands as the jobs in .github/workflows/ci.yml, so a red CI can be reproduced
 # without pushing. It does NOT prove the workflow file itself works: only a run on GitHub does.
-# Usage: scripts/ci-local.sh [backend] [web] [mobile] [stack] [repository] [ministock] [ministock-web] [ministock-mobile]     (no argument = the first five; the MiniStock ones only when named)
+# Usage: scripts/ci-local.sh [backend] [web] [mobile] [stack] [repository] [ministock] [ministock-web] [ministock-mobile] [ministock-stack]     (no argument = the first five; the MiniStock ones only when named)
 # Needs: Java 21, Node 24, FVM (Flutter 3.50.0), Docker. Run it from a path without spaces (the Maven modernizer plugin).
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -26,12 +26,25 @@ stack_job() {
   return $code
 }
 
+ministock_stack_job() {
+  ministock/deploy/init-env.sh \
+    && docker compose -f ministock/deploy/compose.yaml up --build -d --wait --wait-timeout 600 api web db \
+    && DEMO_DATA=true docker compose -f ministock/deploy/compose.yaml up -d bootstrap \
+    && sleep 10 && DEMO_DATA=true ministock/deploy/smoke.sh
+  local code=$?
+  [ $code -eq 0 ] || docker compose -f ministock/deploy/compose.yaml logs --no-color --tail 200
+  docker compose -f ministock/deploy/compose.yaml down -v
+  rm -f ministock/deploy/.env
+  return $code
+}
+
 for job in "${jobs[@]}"; do
   case "$job" in
     backend)    run_job backend dentalturnos/backend ./mvnw -B -ntp verify ;;
     ministock)  run_job ministock ministock/backend ./mvnw -B -ntp verify ;;
     ministock-web) run_job ministock-web ministock/web bash -c 'npm ci && npm test -- --watch=false && npm run build' ;;
     ministock-mobile) run_job ministock-mobile ministock/mobile bash -c 'fvm flutter pub get && fvm flutter analyze && fvm flutter test' ;;
+    ministock-stack) run_job ministock-stack . ministock_stack_job ;;
     web)        run_job web dentalturnos/web bash -c 'npm ci && npm test -- --watch=false && npm run build' ;;
     mobile)     run_job mobile dentalturnos/mobile bash -c 'fvm flutter pub get && fvm flutter analyze && fvm flutter test' ;;
     stack)      run_job stack . stack_job ;;

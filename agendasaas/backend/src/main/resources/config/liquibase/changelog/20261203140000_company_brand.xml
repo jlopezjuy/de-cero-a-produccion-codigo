@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Written by hand: the brand of a company (colour and corner radius). Null means "use the default". -->
+    <changeSet id="20261203140000-1" author="agendasaas">
+        <addColumn tableName="company">
+            <column name="brand_color" type="varchar(7)"/>
+            <column name="radius_px" type="integer"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

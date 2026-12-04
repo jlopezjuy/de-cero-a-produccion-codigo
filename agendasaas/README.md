@@ -1,7 +1,7 @@
 # AgendaSaaS — multi-tenant booking (advanced challenge)
 
 Many small businesses (barbershops, clinics, studios) share one platform. Each company has branches, employees, services, working hours, customers and bookings, and **must never see or change another company's data**.
-This folder holds the **reference solution of the backend** (`backend/`). The Angular panel, the Flutter customer app and the deployment are not written yet.
+This folder holds the **reference solution of the backend** (`backend/`) and the **Angular panel** (`web/`). The Flutter customer app and the deployment are not written yet.
 
 ## Run the tests
 
@@ -11,6 +11,19 @@ cd agendasaas/backend
 ```
 
 The repo path must have no spaces, or the Maven modernizer plugin fails.
+
+## Try it with demo data
+
+```bash
+cd agendasaas/backend
+docker compose -f src/main/docker/postgresql.yml up -d --wait
+./mvnw -Dspring-boot.run.arguments=--spring.liquibase.contexts=dev      # http://localhost:8080 (dev profile)
+ADMIN_PASSWORD=admin DEMO_PASSWORD=choose-one python3 ../seed/seed_demo.py
+cd ../web && npm ci && npm start                                          # http://localhost:4200
+```
+
+`seed/seed_demo.py` goes through the real API (so every rule applies) and creates two companies: Barbería Norte (owner `dueno-norte`, staff `staff-norte`) and Estética Sur (owner `dueno-sur`, green brand). Sign in with each and compare: they never see each other's data.
+The `faker` Liquibase context is left out on purpose: its sample rows know nothing about companies.
 
 ## How the isolation works
 
@@ -28,6 +41,8 @@ One database, one schema, one `company_id` column on every business table (share
 | RNF2 No native SQL on tenant entities | Hibernate does not filter native SQL; the code uses JPQL and Criteria only | review rule |
 | Roles inside a company: `OWNER`, `MANAGER`, `STAFF` | claim `auth` gets `ROLE_<role>` from the user's single active membership | `staffReadsAndHandlesBookingsButOnlyOwnersAndManagersChangeTheSetup` |
 
+| The brand of a company: colour and corner radius, readable | `BrandRules` (contrast of white text on it and of it on the page, both ≥ 4.5), `MyCompanyService`, `CompanyService` | `BrandRulesTest`, `MyCompanyIT` |
+
 The isolation test was checked by sabotage: with the tenant resolver forced to "no filtering", 30 of its 31 cases fail.
 
 ## Who can call what
@@ -35,6 +50,7 @@ The isolation test was checked by sabotage: with the tenant resolver forced to "
 | Path | Read | Write |
 |---|---|---|
 | `/api/companies`, `/api/memberships` | platform admin | platform admin |
+| `/api/my-company` (name, zone, brand of the company of the token) | any member | `OWNER` only, and only `PUT /api/my-company/brand` |
 | `/api/branches`, `/api/employees`, `/api/service-offerings`, `/api/working-hours` | any member | `OWNER`, `MANAGER` |
 | `/api/customers`, `/api/bookings` | any member | `OWNER`, `MANAGER`, `STAFF` |
 
@@ -42,6 +58,8 @@ Answers worth knowing: another company's id gives **404** on read, update and de
 
 ## Decisions and limits
 
+- **Who edits the brand.** RF4 says the platform administrator manages companies; the owner needs to choose their own colour, so `PUT /api/my-company/brand` exists and changes only the brand of the company of the token (a body naming another company is ignored). The administrator can also set it through `/api/companies`, with the same validation.
+- **Booking states are not restricted by the server yet.** The panel only offers sensible transitions (pending → confirmed → attended / no-show, cancel while not finished); a direct `PATCH` can still jump between states.
 - **One active membership per user (MVP).** With zero or several, the token carries no tenant and the user sees nothing. A user who works for two companies needs a company switch; not built.
 - **The company of a row is read-only in the API.** Send it or not: if it is there and is not yours, the request fails with 403. The response of a `POST` shows `company: null` because the relation is a read-only view of the `company_id` column.
 - **Customers do not log in.** `MemberRole` has no customer role, so the customer-facing booking flow (CU4, CU5) is an open design gap, not implemented.

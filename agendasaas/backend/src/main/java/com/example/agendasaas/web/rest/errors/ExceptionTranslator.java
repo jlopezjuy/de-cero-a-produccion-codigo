@@ -108,6 +108,11 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
             "booking",
             "invalidtimerange"
         ).getBody();
+        if (ex instanceof com.example.agendasaas.service.InvalidBrandException) return (ProblemDetailWithCause) new BadRequestAlertException(
+            ex.getMessage(),
+            "company",
+            "invalidbrand"
+        ).getBody();
         if (ex instanceof com.example.agendasaas.service.BookingOverlapException) return ProblemDetailWithCauseBuilder.instance()
             .withStatus(HttpStatus.CONFLICT.value())
             .withTitle("Conflict")

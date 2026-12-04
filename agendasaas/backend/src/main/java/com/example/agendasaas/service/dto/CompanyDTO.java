@@ -29,6 +29,26 @@ public class CompanyDTO implements Serializable {
     @NotNull
     private Boolean active;
 
+    private String brandColor;
+
+    private Integer radiusPx;
+
+    public String getBrandColor() {
+        return brandColor;
+    }
+
+    public void setBrandColor(String brandColor) {
+        this.brandColor = brandColor;
+    }
+
+    public Integer getRadiusPx() {
+        return radiusPx;
+    }
+
+    public void setRadiusPx(Integer radiusPx) {
+        this.radiusPx = radiusPx;
+    }
+
     public Long getId() {
         return id;
     }

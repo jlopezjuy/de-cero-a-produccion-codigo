@@ -47,6 +47,8 @@ public class SecurityConfiguration {
                     .requestMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     // Platform: only the platform administrator manages companies and memberships (RF4).
                     .requestMatchers("/api/companies/**", "/api/companies", "/api/memberships/**", "/api/memberships").hasAuthority(AuthoritiesConstants.ADMIN)
+                    // The brand of a company: any member reads it (GET below), only the owner changes it.
+                    .requestMatchers(HttpMethod.PUT, "/api/my-company/brand").hasAuthority(AuthoritiesConstants.OWNER)
                     // Setup of a company: owners and managers write, every member reads (reads are filtered by tenant).
                     .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                     .requestMatchers("/api/branches/**", "/api/branches", "/api/employees/**", "/api/employees", "/api/service-offerings/**", "/api/service-offerings", "/api/working-hours/**", "/api/working-hours")

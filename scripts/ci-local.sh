@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs on your machine the same commands as the jobs in .github/workflows/ci.yml, so a red CI can be reproduced
 # without pushing. It does NOT prove the workflow file itself works: only a run on GitHub does.
-# Usage: scripts/ci-local.sh [backend] [web] [mobile] [stack] [repository] [ministock] [ministock-web] [ministock-mobile] [ministock-stack] [agendasaas]     (no argument = the first five; the MiniStock and AgendaSaaS ones only when named)
+# Usage: scripts/ci-local.sh [backend] [web] [mobile] [stack] [repository] [ministock] [ministock-web] [ministock-mobile] [ministock-stack] [agendasaas] [agendasaas-web]     (no argument = the first five; the MiniStock and AgendaSaaS ones only when named)
 # Needs: Java 21, Node 24, FVM (Flutter 3.50.0), Docker. Run it from a path without spaces (the Maven modernizer plugin).
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -43,6 +43,7 @@ for job in "${jobs[@]}"; do
     backend)    run_job backend dentalturnos/backend ./mvnw -B -ntp verify ;;
     ministock)  run_job ministock ministock/backend ./mvnw -B -ntp verify ;;
     agendasaas) run_job agendasaas agendasaas/backend ./mvnw -B -ntp verify ;;
+    agendasaas-web) run_job agendasaas-web agendasaas/web bash -c 'npm ci && npm test -- --watch=false && npm run build' ;;
     ministock-web) run_job ministock-web ministock/web bash -c 'npm ci && npm test -- --watch=false && npm run build' ;;
     ministock-mobile) run_job ministock-mobile ministock/mobile bash -c 'fvm flutter pub get && fvm flutter analyze && fvm flutter test' ;;
     ministock-stack) run_job ministock-stack . ministock_stack_job ;;

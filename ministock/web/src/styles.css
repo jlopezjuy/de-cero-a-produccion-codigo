@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+/* "Mostrador" tokens: white paper, near-black ink, one green accent, one orange for warnings (always with an icon and words). */
+@theme {
+  --color-paper: #ffffff;
+  --color-paper-dim: #f3f4f6;
+  --color-ink: #111418;
+  --color-ink-soft: #4b5563;
+  --color-line: #d1d5db;
+  --color-accent: #0b6e4f;
+  --color-warn: #c2410c;
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --radius-card: 4px;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* No motion except the scan feedback; people who ask for none get none. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

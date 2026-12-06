@@ -1,7 +1,7 @@
 # AgendaSaaS — multi-tenant booking (advanced challenge)
 
 Many small businesses (barbershops, clinics, studios) share one platform. Each company has branches, employees, services, working hours, customers and bookings, and **must never see or change another company's data**.
-This folder holds the **reference solution of the backend** (`backend/`) the **Angular panel** (`web/`) and the **Flutter customer app** (`mobile/`). The Docker stack is in `deploy/` (see `deploy/README.md`); HTTPS on a real server is not set up.
+This folder holds the **reference solution of the backend** (`backend/`) the **Angular panel** (`web/`) and the **Flutter customer app** (`mobile/`). The Docker stack is in `deploy/` (see `deploy/README.md`); HTTPS, backups and the deploy over SSH are in `deploy/vps/`, verified against a simulated server only.
 
 ## Run the tests
 

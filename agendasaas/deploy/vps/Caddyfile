@@ -1,0 +1,15 @@
+# Caddy terminates TLS and forwards everything to the web container (which serves the Angular app and proxies /api).
+# DOMAIN is the public name of the site. For a real name that points to this server, Caddy gets and renews a
+# Let's Encrypt certificate by itself and redirects http to https. For localhost names it uses its own local CA.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy web:8080
+}

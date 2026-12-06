@@ -249,6 +249,29 @@ jobs:
         if: always()
         run: docker compose -f ministock/deploy/compose.yaml down -v
 
+  agendasaas-stack:
+    name: AgendaSaaS stack (docker compose + smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create the secrets file (random values, only for this run)
+        run: agendasaas/deploy/init-env.sh
+      - name: Build and start
+        run: docker compose -f agendasaas/deploy/compose.yaml up --build -d --wait --wait-timeout 600 api web db
+      - name: Bootstrap with demo data
+        run: DEMO_DATA=true docker compose -f agendasaas/deploy/compose.yaml up -d bootstrap
+      - name: Smoke test
+        run: |
+          sleep 10
+          DEMO_DATA=true agendasaas/deploy/smoke.sh
+      - name: Show the logs when something fails
+        if: failure()
+        run: docker compose -f agendasaas/deploy/compose.yaml logs --no-color --tail 200
+      - name: Stop and remove everything
+        if: always()
+        run: docker compose -f agendasaas/deploy/compose.yaml down -v
+
   repository:
     name: Repository checks (scripts, secrets)
     runs-on: ubuntu-latest

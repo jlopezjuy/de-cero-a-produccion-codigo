@@ -29,12 +29,16 @@ The demo accounts (`dueno-norte`, `staff-norte`, `dueno-sur`, `cliente-norte`) a
 
 The smoke test was checked by sabotage: with the web container stopped, 14 of its checks fail.
 
+## Server with HTTPS and backups
+
+`vps/` adds Caddy (HTTPS), provisioning, deploy over SSH, a daily database backup and a restore: see `vps/README.md`.
+
 ## Mobile
 
 The Flutter app is not part of the stack: build it with `--dart-define=API_BASE_URL=http://<host>:8100` (the API port; there is no CORS on mobile).
 
 ## Limits
 
-- **Not run on a real server.** The stack was verified locally with Docker (API image 631 MB, web 92 MB). HTTPS/Caddy, `ufw`, DNS and backups for AgendaSaaS are not set up: `deploy/vps/` is DentalTurnos' and was not adapted.
+- **Not run on a real server.** The stack was verified locally with Docker (API image 631 MB, web 92 MB). HTTPS with Caddy, the daily backup and the restore are in `vps/` and were verified against a simulated server only (see `vps/README.md`): `ufw`, DNS and a real certificate were not.
 - **Public `/api/register` is still open** (generated). A self-registered account has no membership, so its token carries no tenant and it sees nothing, but it is a door you may want closed.
 - The demo accounts are created through that registration plus an admin `PUT`, because the admin API cannot set a password.

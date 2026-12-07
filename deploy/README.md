@@ -5,7 +5,7 @@ Database, API and web app with one command. Tested with Docker 29.9 and Compose 
 ```bash
 deploy/init-env.sh                                  # once: creates deploy/.env with random secrets (git-ignored)
 docker compose -f deploy/compose.yaml up --build    # database, API, web, then the bootstrap step
-deploy/smoke.sh                                     # in another terminal: 13 checks from the outside
+deploy/smoke.sh                                     # in another terminal: 14 checks from the outside (with demo data)
 ```
 
 | What | Where |

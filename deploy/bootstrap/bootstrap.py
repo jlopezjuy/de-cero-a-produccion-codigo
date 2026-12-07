@@ -108,9 +108,10 @@ def seed_demo(token):
     ]
     dentists = []
     for first, last, licence, names, office in dentist_rows:
+        # "specialtieses" is the field name JHipster generated; the API silently ignores unknown fields.
         d = post(
             "/api/dentists",
-            {"firstName": first, "lastName": last, "licenseNumber": licence, "active": True, "specialties": [{"id": specialties[n]["id"]} for n in names]},
+            {"firstName": first, "lastName": last, "licenseNumber": licence, "active": True, "specialtieses": [{"id": specialties[n]["id"]} for n in names]},
         )
         dentists.append((d, office))
 

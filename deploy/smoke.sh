@@ -44,6 +44,12 @@ database_is_private() {
 authorized_body_has() { # token, text, path
   curl -s --max-time 10 -H "Authorization: Bearer $1" "$WEB$3" | grep -q "$2"
 }
+every_specialty_has_a_dentist() { # patient token -> what the mobile app needs to book
+  local ids id
+  ids="$(curl -s --max-time 10 -H "Authorization: Bearer $1" "$WEB/api/me/specialties" | grep -o '"id":[0-9]*' | cut -d: -f2)"
+  [ -n "$ids" ] || return 1
+  for id in $ids; do authorized_body_has "$1" '"id"' "/api/me/dentists?specialtyId=$id" || return 1; done
+}
 
 check "web serves the Angular app"                  body_has '<app-root' "$WEB/"
 check "web falls back to index.html on a deep link" body_has '<app-root' "$WEB/agenda"
@@ -62,6 +68,7 @@ if [ "${DEMO_DATA:-false}" = "true" ]; then
   check "demo patient logs in"                      test -n "$patient_token"
   check "demo patient sees appointments"            authorized_body_has "$patient_token" '"status"' /api/me/appointments
   check "demo dentists exist"                       authorized_body_has "$admin_token" 'licenseNumber' /api/dentists
+  check "every demo specialty offers a dentist"     every_specialty_has_a_dentist "$patient_token"
 fi
 
 echo

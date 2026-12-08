@@ -1,7 +1,7 @@
 """One-shot setup that runs after the API is healthy. Standard library only. Safe to run again.
 
-1. Replaces the well-known default admin password (admin/admin) with ADMIN_PASSWORD and deactivates the default
-   "user" account.
+1. Checks that the administrator can log in with ADMIN_PASSWORD. The API itself closes the factory accounts
+   before it starts listening (FactoryAccountsGuard).
 2. When DEMO_DATA=true and the shop is empty, loads believable demo data through the real API (so every rule of the
    API applies to it: a new product starts with stock 0, stock comes in through adjustments, sales go through checkout)
    and creates a demo seller account.
@@ -61,26 +61,11 @@ def wait_for_api():
     sys.exit("The API did not become healthy.")
 
 
-def secure_default_accounts():
+def admin_login():
     token = login("admin", ADMIN_PASSWORD)
-    if token:
-        print("admin: password already set")
-    else:
-        token = login("admin", "admin")
-        if not token:
-            sys.exit("admin cannot log in with ADMIN_PASSWORD nor with the default password.")
-        call("POST", "/api/account/change-password", {"currentPassword": "admin", "newPassword": ADMIN_PASSWORD}, token)
-        token = login("admin", ADMIN_PASSWORD)
-        print("admin: default password replaced")
-    try:
-        user = call("GET", "/api/admin/users/user", token=token)
-        if user.get("activated"):
-            user["activated"] = False
-            call("PUT", "/api/admin/users", user, token)
-            print("user: default account deactivated")
-    except ApiError as error:
-        if error.status != 404:
-            raise
+    if not token:
+        sys.exit("admin cannot log in with ADMIN_PASSWORD. The API only applies it while admin keeps the factory password.")
+    print("admin: login ok")
     return token
 
 
@@ -128,7 +113,7 @@ def seed_demo(token):
 
 def main():
     wait_for_api()
-    token = secure_default_accounts()
+    token = admin_login()
     if DEMO_DATA:
         seed_demo(token)
     else:

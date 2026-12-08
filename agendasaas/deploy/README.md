@@ -5,7 +5,7 @@ Database + API + web (Nginx) + a one-shot bootstrap, built from the two Dockerfi
 ```bash
 agendasaas/deploy/init-env.sh                                     # once: random secrets in agendasaas/deploy/.env (git-ignored)
 docker compose -f agendasaas/deploy/compose.yaml up --build -d --wait api web db
-docker compose -f agendasaas/deploy/compose.yaml up -d bootstrap  # replaces admin/admin; DEMO_DATA=true also loads the two demo companies
+docker compose -f agendasaas/deploy/compose.yaml up -d bootstrap  # checks the admin login; DEMO_DATA=true also loads the two demo companies
 agendasaas/deploy/smoke.sh                                        # 10 checks (18 with DEMO_DATA=true)
 docker compose -f agendasaas/deploy/compose.yaml down -v          # stop and delete the data
 ```
@@ -20,7 +20,7 @@ The demo accounts (`dueno-norte`, `staff-norte`, `dueno-sur`, `cliente-norte`) a
 |-------|-----|
 | Web serves the app and a deep link (`/agenda`) | Nginx falls back to `index.html`. |
 | `/api` answers through the web proxy | The browser needs no CORS and no API URL. |
-| `admin/admin` and `user/user` are rejected, `admin` logs in with `ADMIN_PASSWORD` | The bootstrap closed the known default accounts. |
+| `admin/admin` and `user/user` are rejected, `admin` logs in with `ADMIN_PASSWORD` | The API closed the factory accounts before listening (`FactoryAccountsGuard`). |
 | The database has no published port; API and web run as non-root | Hardening that a green health check would not notice. |
 | Demo only: the public page of a company works without login, an unknown code is 404 | The mobile app's first call. |
 | Demo only: Barbería Norte sees its branches, Estética Sur does not | Tenant isolation survives the production images, not just Testcontainers. |

@@ -5,7 +5,7 @@ Database + API + web (Nginx) + a one-shot bootstrap, built from the three Docker
 ```bash
 ministock/deploy/init-env.sh                                     # once: random secrets in ministock/deploy/.env (git-ignored)
 docker compose -f ministock/deploy/compose.yaml up --build -d --wait api web db
-docker compose -f ministock/deploy/compose.yaml up -d bootstrap  # replaces admin/admin; DEMO_DATA=true also loads the demo shop
+docker compose -f ministock/deploy/compose.yaml up -d bootstrap  # checks the admin login; DEMO_DATA=true also loads the demo shop
 ministock/deploy/smoke.sh                                        # 10 checks (16 with DEMO_DATA=true)
 docker compose -f ministock/deploy/compose.yaml down -v          # stop and delete the data
 ```
@@ -19,7 +19,7 @@ Set `DEMO_DATA=true` in `.env`, or for one run: `DEMO_DATA=true docker compose â
 |-------|-----|
 | Web serves the app and a deep link (`/mostrador`) | Nginx falls back to `index.html`. |
 | `/api` answers through the web proxy | The browser needs no CORS and no API URL. |
-| `admin/admin` and `user/user` are rejected, `admin` logs in with `ADMIN_PASSWORD` | The bootstrap closed the known default accounts. |
+| `admin/admin` and `user/user` are rejected, `admin` logs in with `ADMIN_PASSWORD` | The API closed the factory accounts before listening (`FactoryAccountsGuard`). |
 | The database has no published port; API and web run as non-root | Hardening that a green health check would not notice. |
 | Demo only: the seller reads the catalogue, cannot read reports; admin sees the low-stock product | Roles work in the production build. |
 | Demo only: a sale takes **exactly** its quantity off the stock; asking for more is a 409 and changes nothing | The stock rules survive the real images, not just Testcontainers. |

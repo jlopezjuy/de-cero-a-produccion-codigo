@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Written by hand: JDL cannot express these rules. -->
+    <changeSet id="20261208120000-1" author="dentalturnos" dbms="postgresql">
+        <comment>An office cannot hold two active appointments whose time ranges overlap.</comment>
+        <sql>
+            ALTER TABLE appointment
+              ADD CONSTRAINT appointment_office_no_overlap
+              EXCLUDE USING gist (
+                office_id WITH =,
+                tsrange(start_at, end_at, '[)') WITH &amp;&amp;
+              ) WHERE (status &lt;&gt; 'CANCELLED')
+        </sql>
+        <rollback>
+            <sql>ALTER TABLE appointment DROP CONSTRAINT appointment_office_no_overlap</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20261208120000-2" author="dentalturnos">
+        <comment>Version column for optimistic locking.</comment>
+        <addColumn tableName="appointment">
+            <column name="version" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

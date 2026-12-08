@@ -100,17 +100,25 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
 
         if (
             ex instanceof com.example.dentalturnos.service.AppointmentOverlapException
-        ) return (ProblemDetailWithCause) new AppointmentConflictException().getBody();
-        if (ex instanceof com.example.dentalturnos.service.InvalidStatusTransitionException) return (ProblemDetailWithCause) new BadRequestAlertException(
-            ex.getMessage(),
+        ) return (ProblemDetailWithCause) new AppointmentConflictException(ex.getMessage()).getBody();
+        if (ex instanceof com.example.dentalturnos.service.ClosedAppointmentException) return ProblemDetailWithCauseBuilder.instance()
+            .withStatus(HttpStatus.CONFLICT.value())
+            .withTitle("Appointment closed")
+            .withDetail(ex.getMessage())
+            .build();
+        if (
+            ex instanceof com.example.dentalturnos.service.InvalidAppointmentException invalid
+        ) return (ProblemDetailWithCause) new BadRequestAlertException(
+            invalid.getMessage(),
             "appointment",
-            "invalidstatustransition"
+            invalid.getErrorKey()
         ).getBody();
-        if (ex instanceof com.example.dentalturnos.service.InvalidTimeRangeException) return (ProblemDetailWithCause) new BadRequestAlertException(
-            ex.getMessage(),
-            "appointment",
-            "invalidtimerange"
-        ).getBody();
+        if (
+            ex instanceof com.example.dentalturnos.service.InvalidStatusTransitionException
+        ) return (ProblemDetailWithCause) new BadRequestAlertException(ex.getMessage(), "appointment", "invalidstatustransition").getBody();
+        if (
+            ex instanceof com.example.dentalturnos.service.InvalidTimeRangeException
+        ) return (ProblemDetailWithCause) new BadRequestAlertException(ex.getMessage(), "appointment", "invalidtimerange").getBody();
         if (
             ex instanceof ErrorResponseException exp && exp.getBody() instanceof ProblemDetailWithCause problemDetailWithCause
         ) return problemDetailWithCause;

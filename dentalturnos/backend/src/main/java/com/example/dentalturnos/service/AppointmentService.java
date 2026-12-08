@@ -3,6 +3,9 @@ package com.example.dentalturnos.service;
 import com.example.dentalturnos.domain.Appointment;
 import com.example.dentalturnos.domain.enumeration.AppointmentStatus;
 import com.example.dentalturnos.repository.AppointmentRepository;
+import com.example.dentalturnos.repository.DentistRepository;
+import com.example.dentalturnos.repository.OfficeRepository;
+import com.example.dentalturnos.repository.PatientRepository;
 import com.example.dentalturnos.service.dto.AppointmentDTO;
 import com.example.dentalturnos.service.mapper.AppointmentMapper;
 import java.sql.SQLException;
@@ -13,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +32,9 @@ public class AppointmentService {
     /** Name of the PostgreSQL exclusion constraint created by the Liquibase changeset 20261203120000_appointment_no_overlap. */
     static final String OVERLAP_CONSTRAINT = "appointment_no_overlap";
 
+    /** The same rule for the office, created by the Liquibase changeset 20261208120000_appointment_office_and_version. */
+    static final String OFFICE_OVERLAP_CONSTRAINT = "appointment_office_no_overlap";
+
     /** PostgreSQL SQL state for exclusion_violation. */
     private static final String EXCLUSION_VIOLATION = "23P01";
 
@@ -35,9 +42,24 @@ public class AppointmentService {
 
     private final AppointmentMapper appointmentMapper;
 
-    public AppointmentService(AppointmentRepository appointmentRepository, AppointmentMapper appointmentMapper) {
+    private final PatientRepository patientRepository;
+
+    private final DentistRepository dentistRepository;
+
+    private final OfficeRepository officeRepository;
+
+    public AppointmentService(
+        AppointmentRepository appointmentRepository,
+        AppointmentMapper appointmentMapper,
+        PatientRepository patientRepository,
+        DentistRepository dentistRepository,
+        OfficeRepository officeRepository
+    ) {
         this.appointmentRepository = appointmentRepository;
         this.appointmentMapper = appointmentMapper;
+        this.patientRepository = patientRepository;
+        this.dentistRepository = dentistRepository;
+        this.officeRepository = officeRepository;
     }
 
     /**
@@ -49,7 +71,11 @@ public class AppointmentService {
     public AppointmentDTO save(AppointmentDTO appointmentDTO) {
         LOG.debug("Request to save Appointment : {}", appointmentDTO);
         return reportingOverlaps(() -> {
+            if (appointmentDTO.getStatus() != AppointmentStatus.BOOKED) {
+                throw new InvalidAppointmentException("A new appointment must be BOOKED.", "invalidinitialstatus");
+            }
             Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
+            attachReferences(appointment, appointmentDTO);
             validateTimeSlot(appointment);
             return appointmentMapper.toDto(appointmentRepository.saveAndFlush(appointment));
         });
@@ -65,9 +91,13 @@ public class AppointmentService {
         LOG.debug("Request to update Appointment : {}", appointmentDTO);
         return reportingOverlaps(() -> {
             Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
-            appointmentRepository
-                .findById(appointmentDTO.getId())
-                .ifPresent(stored -> AppointmentStatusTransitions.requireAllowed(stored.getStatus(), appointment.getStatus()));
+            attachReferences(appointment, appointmentDTO);
+            appointmentRepository.findById(appointmentDTO.getId()).ifPresent(stored -> {
+                AppointmentStatusTransitions.requireAllowed(stored.getStatus(), appointment.getStatus());
+                requireOpen(stored.getStatus());
+                // The DTO has no version: keep the one just read, so a concurrent change makes this save fail.
+                appointment.setVersion(stored.getVersion());
+            });
             validateTimeSlot(appointment);
             return appointmentMapper.toDto(appointmentRepository.saveAndFlush(appointment));
         });
@@ -87,8 +117,15 @@ public class AppointmentService {
                 .findById(appointmentDTO.getId())
                 .map(existingAppointment -> {
                     AppointmentStatus previousStatus = existingAppointment.getStatus();
+                    // The mapper would write the new id inside the stored patient, dentist or office instead of
+                    // pointing to another one, so references are applied apart.
+                    attachReferences(existingAppointment, appointmentDTO);
+                    appointmentDTO.setPatient(null);
+                    appointmentDTO.setDentist(null);
+                    appointmentDTO.setOffice(null);
                     appointmentMapper.partialUpdate(existingAppointment, appointmentDTO);
                     AppointmentStatusTransitions.requireAllowed(previousStatus, existingAppointment.getStatus());
+                    requireOpen(previousStatus);
                     validateTimeSlot(existingAppointment);
 
                     return existingAppointment;
@@ -126,14 +163,10 @@ public class AppointmentService {
      */
     public void delete(Long id) {
         LOG.debug("Request to delete Appointment : {}", id);
+        appointmentRepository.findById(id).ifPresent(stored -> requireOpen(stored.getStatus()));
         appointmentRepository.deleteById(id);
     }
 
-    /**
-     * Rejects the appointment when the dentist already has an active one in the same time range.
-     * The database enforces the same rule (constraint appointment_no_overlap); this check
-     * returns a clear 409 response before reaching it.
-     */
     /**
      * The service check catches the common case with a clear error. When two requests pass it at the same time, or when
      * a query flushes a change before the check finishes, PostgreSQL rejects the row: report that as the same conflict.
@@ -142,21 +175,24 @@ public class AppointmentService {
         try {
             return action.get();
         } catch (DataIntegrityViolationException e) {
-            if (violatesOverlapConstraint(e)) {
-                throw new AppointmentOverlapException();
+            if (violates(e, OVERLAP_CONSTRAINT)) {
+                throw AppointmentOverlapException.forDentist();
+            }
+            if (violates(e, OFFICE_OVERLAP_CONSTRAINT)) {
+                throw AppointmentOverlapException.forOffice();
             }
             throw e;
         }
     }
 
-    private static boolean violatesOverlapConstraint(Throwable error) {
+    private static boolean violates(Throwable error, String constraint) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             // Hibernate does not extract the constraint name for PostgreSQL exclusion violations, so read the SQL state and message.
             if (
                 cause instanceof SQLException sql &&
                 EXCLUSION_VIOLATION.equals(sql.getSQLState()) &&
                 sql.getMessage() != null &&
-                sql.getMessage().contains('"' + OVERLAP_CONSTRAINT + '"')
+                sql.getMessage().contains('"' + constraint + '"')
             ) {
                 return true;
             }
@@ -164,21 +200,59 @@ public class AppointmentService {
         return false;
     }
 
+    private static void requireOpen(AppointmentStatus stored) {
+        if (stored == AppointmentStatus.COMPLETED || stored == AppointmentStatus.NO_SHOW) {
+            throw new ClosedAppointmentException(stored);
+        }
+    }
+
+    /** Replaces the references sent by the client with the stored rows, so an unknown id is a 400 and not a 500. */
+    private void attachReferences(Appointment appointment, AppointmentDTO dto) {
+        if (dto.getPatient() != null) {
+            appointment.setPatient(existing(patientRepository, dto.getPatient().getId(), "patient"));
+        }
+        if (dto.getDentist() != null) {
+            appointment.setDentist(existing(dentistRepository, dto.getDentist().getId(), "dentist"));
+        }
+        if (dto.getOffice() != null) {
+            appointment.setOffice(existing(officeRepository, dto.getOffice().getId(), "office"));
+        }
+    }
+
+    private static <T> T existing(JpaRepository<T, Long> repository, Long id, String name) {
+        return Optional.ofNullable(id)
+            .flatMap(repository::findById)
+            .orElseThrow(() -> new InvalidAppointmentException("The " + name + " does not exist.", "unknownreference"));
+    }
+
     private void validateTimeSlot(Appointment appointment) {
         if (appointment.getEndAt().isBefore(appointment.getStartAt())) {
             throw new InvalidTimeRangeException();
         }
-        if (appointment.getStatus() == AppointmentStatus.CANCELLED || appointment.getDentist() == null) {
+        if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
             return;
         }
-        boolean overlaps = appointmentRepository.existsOverlapping(
-            appointment.getDentist().getId(),
-            appointment.getStartAt(),
-            appointment.getEndAt(),
-            appointment.getId()
-        );
-        if (overlaps) {
-            throw new AppointmentOverlapException();
+        if (
+            appointment.getDentist() != null &&
+            appointmentRepository.existsOverlapping(
+                appointment.getDentist().getId(),
+                appointment.getStartAt(),
+                appointment.getEndAt(),
+                appointment.getId()
+            )
+        ) {
+            throw AppointmentOverlapException.forDentist();
+        }
+        if (
+            appointment.getOffice() != null &&
+            appointmentRepository.existsOverlappingInOffice(
+                appointment.getOffice().getId(),
+                appointment.getStartAt(),
+                appointment.getEndAt(),
+                appointment.getId()
+            )
+        ) {
+            throw AppointmentOverlapException.forOffice();
         }
     }
 }

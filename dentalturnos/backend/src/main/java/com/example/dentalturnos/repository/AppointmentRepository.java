@@ -58,4 +58,20 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
         @Param("endAt") Instant endAt,
         @Param("excludedId") Long excludedId
     );
+
+    @Query(
+        """
+        select count(a) > 0 from Appointment a
+        where a.office.id = :officeId
+          and a.status <> com.example.dentalturnos.domain.enumeration.AppointmentStatus.CANCELLED
+          and a.startAt < :endAt and a.endAt > :startAt
+          and (:excludedId is null or a.id <> :excludedId)
+        """
+    )
+    boolean existsOverlappingInOffice(
+        @Param("officeId") Long officeId,
+        @Param("startAt") Instant startAt,
+        @Param("endAt") Instant endAt,
+        @Param("excludedId") Long excludedId
+    );
 }

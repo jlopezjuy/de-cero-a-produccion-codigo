@@ -194,7 +194,8 @@ class AppointmentResourceIT {
     @AfterEach
     void cleanup() {
         if (insertedAppointment != null) {
-            appointmentRepository.delete(insertedAppointment);
+            // By id: the test's copy keeps the old @Version after an update, and deleting it would be a stale write.
+            appointmentRepository.deleteById(insertedAppointment.getId());
             insertedAppointment = null;
         }
     }
@@ -785,7 +786,11 @@ class AppointmentResourceIT {
         Appointment partialUpdatedAppointment = new Appointment();
         partialUpdatedAppointment.setId(appointment.getId());
 
-        partialUpdatedAppointment.startAt(UPDATED_START_AT).endAt(UPDATED_END_AT).status(UPDATED_STATUS).cancelReason(UPDATED_CANCEL_REASON);
+        partialUpdatedAppointment
+            .startAt(UPDATED_START_AT)
+            .endAt(UPDATED_END_AT)
+            .status(UPDATED_STATUS)
+            .cancelReason(UPDATED_CANCEL_REASON);
 
         restAppointmentMockMvc
             .perform(

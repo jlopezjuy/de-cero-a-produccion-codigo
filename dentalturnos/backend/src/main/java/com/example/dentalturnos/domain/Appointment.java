@@ -28,6 +28,11 @@ public class Appointment implements Serializable {
     @Column(name = "id")
     private Long id;
 
+    /** Optimistic locking: a change based on stale data fails with 409 instead of overwriting. Added by hand. */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     @NotNull
     @Column(name = "start_at", nullable = false)
     private Instant startAt;
@@ -76,6 +81,14 @@ public class Appointment implements Serializable {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getVersion() {
+        return this.version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 
     public Instant getStartAt() {

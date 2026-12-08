@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.dentalturnos.IntegrationTest;
 import com.example.dentalturnos.domain.Appointment;
 import com.example.dentalturnos.domain.Dentist;
+import com.example.dentalturnos.domain.Office;
 import com.example.dentalturnos.domain.enumeration.AppointmentStatus;
 import com.example.dentalturnos.repository.AppointmentRepository;
 import com.example.dentalturnos.service.mapper.AppointmentMapper;
@@ -99,8 +100,22 @@ class AppointmentOverlapIT {
         em.persist(other);
         Appointment sameTime = appointmentAt(NINE_AM);
         sameTime.setDentist(other);
+        sameTime.setOffice(anotherOffice());
 
         postAppointment(sameTime).andExpect(status().isCreated());
+    }
+
+    @Test
+    @Transactional
+    void rejectsSameOfficeAtTheSameTimeEvenWithAnotherDentist() throws Exception {
+        Dentist other = DentistResourceIT.createUpdatedEntity();
+        em.persist(other);
+        Appointment sameOffice = appointmentAt(NINE_AM);
+        sameOffice.setDentist(other);
+
+        postAppointment(sameOffice)
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.detail").value("The office already has an active appointment in that time range."));
     }
 
     @Test
@@ -133,11 +148,19 @@ class AppointmentOverlapIT {
                 patch(ENTITY_API_URL + "/{id}", tenAm.getId())
                     .contentType("application/merge-patch+json")
                     .content(
-                        om.writeValueAsBytes(Map.of("id", tenAm.getId(), "startAt", newStart.toString(), "endAt", newStart.plus(HALF_HOUR).toString()))
+                        om.writeValueAsBytes(
+                            Map.of("id", tenAm.getId(), "startAt", newStart.toString(), "endAt", newStart.plus(HALF_HOUR).toString())
+                        )
                     )
             )
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.detail").value("The dentist already has an active appointment in that time range."));
+    }
+
+    private Office anotherOffice() {
+        Office office = OfficeResourceIT.createUpdatedEntity();
+        em.persist(office);
+        return office;
     }
 
     private Appointment appointmentAt(Instant start) {
@@ -146,7 +169,9 @@ class AppointmentOverlapIT {
 
     private ResultActions postAppointment(Appointment appointment) throws Exception {
         return restAppointmentMockMvc.perform(
-            post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(appointmentMapper.toDto(appointment)))
+            post(ENTITY_API_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(om.writeValueAsBytes(appointmentMapper.toDto(appointment)))
         );
     }
 }

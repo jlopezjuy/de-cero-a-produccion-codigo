@@ -125,6 +125,21 @@ class SessionSecurityIT {
     }
 
     @Test
+    void aRenamedAccountDoesNotLendItsSessionsToWhoeverTakesTheLogin() throws Exception {
+        var user = newUser(AuthoritiesConstants.USER);
+        var bearer = token(user.getLogin());
+        var login = user.getLogin();
+        user.setLogin(login + "x");
+        userService.updateUser(user);
+
+        user.setLogin(login);
+        user.setEmail("second-" + user.getEmail());
+        recreate(user);
+
+        account(bearer).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void afterFiveWrongPasswordsEvenTheRightOneWaits() throws Exception {
         var user = newUser(AuthoritiesConstants.USER);
         for (int i = 0; i < 5; i++) {

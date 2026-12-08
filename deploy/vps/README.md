@@ -13,6 +13,8 @@ The deployment was run end to end against a **simulated server** (an Ubuntu 24.0
 | Caddy serves HTTPS, http redirects to https, HSTS header | The Let's Encrypt certificate: the simulation uses Caddy's local CA, so issuance, rate limits and renewal are untested |
 | Only Caddy publishes ports; secrets file is mode 600 | Network, disk and memory limits of a small VPS |
 | Update (second deploy) keeps secrets and data; stack returns after a reboot | Provider-specific behavior (cloud firewall, IPv6, reverse DNS) |
+| Encrypted backup before an update, copy off the server, restore after losing data | The daily 03:00 backup: the line is installed, but the simulation runs no cron daemon |
+| The monitor alerts when the database dies and again when it recovers | A monitor running on another network, and a real alert channel |
 
 ## Try it without a server
 
@@ -21,8 +23,9 @@ Needs Docker and about 3 GB of free disk. The first run downloads packages and i
 ```bash
 deploy/vps/sim/up.sh        # a fresh "server", provisioned with the real provision.sh
 deploy/vps/sim/deploy.sh    # the real deploy.sh, with demo data
-deploy/vps/sim/check.sh     # 9 checks over HTTPS, from outside
+deploy/vps/sim/check.sh     # 11 checks over HTTPS, from outside
 deploy/vps/sim/reboot.sh    # restart the "machine"; the stack must come back by itself
+deploy/vps/sim/drill.sh     # operations drill (see below)
 deploy/vps/sim/down.sh      # remove everything, including the throwaway key pair
 ```
 
@@ -60,7 +63,10 @@ Ports 80 and 443 must be reachable from the internet: Let's Encrypt validates th
 
 - SSH host keys are not pinned in the simulation (the container is recreated every time). On a real server keep `StrictHostKeyChecking` at its default and verify the fingerprint your provider shows.
 - Images are built on your machine. A CI that publishes images to a registry would replace the `docker save | docker load` step.
-- No backups of the database volume and no log shipping. Both are required before real patients' data.
+- No log shipping: logs stay on the server and are lost with it.
+- Backups are copied off the server only when you run (or schedule) `fetch-backups.sh`. The time since the last
+  copy is the data you can lose.
+- The monitor needs a second machine. A hosted uptime service pointed at `/management/health` does the same job.
 
 ## Going back to a previous version
 
@@ -78,4 +84,48 @@ with that schema, restore a backup instead.
 
 `provision.sh` limits each container to five log files of 10 MB. On a server provisioned before that, create
 `/etc/docker/daemon.json` the same way, restart Docker and recreate the containers.
+
+## Backups
+
+The server encrypts with a public key and cannot read its own backups. Create the pair once, on your machine, and
+keep a second copy of the private key somewhere safe: without it the backups are useless.
+
+```bash
+deploy/ops/keygen.sh ~/dentalturnos-backup.key
+BACKUP_RECIPIENT_FILE=~/dentalturnos-backup.key.pub deploy/vps/deploy.sh deploy@SERVER app.example.com
+```
+
+From then on every update backs the database up first, and the server schedules one at 03:00. Take the copies
+elsewhere, and prove they restore:
+
+```bash
+deploy/ops/fetch-backups.sh deploy@SERVER ~/dentalturnos-backups
+deploy/ops/verify-backup.sh ~/dentalturnos-backup.key ~/dentalturnos-backups/<file>.dump.age
+```
+
+To replace the server's data with a backup (it saves the current data first):
+
+```bash
+CONFIRM=yes deploy/ops/restore.sh deploy@SERVER ~/dentalturnos-backup.key ~/dentalturnos-backups/<file>.dump.age
+```
+
+On a server provisioned before this, run `provision.sh` again: it installs `age` and `cron`.
+
+## Monitoring
+
+`/management/health` is public and only says `UP` or `DOWN`, database included. Run the check from another machine:
+
+```bash
+deploy/ops/watch.sh app.example.com
+```
+
+It alerts once after three failed checks and once on recovery; `ALERT_CMD` chooses where the message goes.
+
+## Rehearse it
+
+With the simulated server running and deployed with a backup key:
+
+```bash
+BACKUP_KEY=~/dentalturnos-backup.key deploy/vps/sim/drill.sh
+```
 

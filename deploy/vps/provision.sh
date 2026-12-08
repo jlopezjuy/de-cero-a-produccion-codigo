@@ -11,7 +11,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 echo "==> packages"
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends ca-certificates curl openssl docker.io docker-compose-v2 ufw
+apt-get install -y -qq --no-install-recommends ca-certificates curl openssl docker.io docker-compose-v2 ufw age cron
 
 echo "==> user $DEPLOY_USER"
 id "$DEPLOY_USER" > /dev/null 2>&1 || adduser --disabled-password --gecos "" "$DEPLOY_USER"

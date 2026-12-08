@@ -46,6 +46,8 @@ check "https falls back to index.html on a deep link"           body_has '<app-r
 check "plain http redirects to https"                           redirects_to_https
 check "Strict-Transport-Security is sent"                       header_has 'strict-transport-security' "$URL/"
 check "the API answers through the proxy (401 without a token)" status_is 401 "$URL/api/account"
+check "the health summary says UP"                             body_has '"status":"UP"' "$URL/management/health"
+check "the rest of /management is not published"                body_has '<app-root' "$URL/management/env"
 check "default admin/admin is rejected"                         rejects_login admin admin
 check "admin logs in with the generated password"               accepts_login admin "${ADMIN_PASSWORD:-missing}"
 if [ -n "${SSH_TARGET:-}" ]; then

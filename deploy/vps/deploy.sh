@@ -5,7 +5,10 @@
 # creates the secrets file on the server the first time, and starts the stack. Running it again is an update:
 # existing secrets and data are kept. Each version is tagged with its Git commit and the server keeps the last
 # three, so deploy/vps/rollback.sh can go back to one of them.
-# Environment: SSH_OPTS (extra ssh options), DEMO_DATA (true/false, default false).
+# With a backup key installed, an update first backs the database up (the new version may migrate it) and the
+# server keeps backing it up every day at 03:00.
+# Environment: SSH_OPTS (extra ssh options), DEMO_DATA (true/false, default false),
+#              BACKUP_RECIPIENT_FILE (public key made by deploy/ops/keygen.sh; needed once).
 set -euo pipefail
 target="${1:?usage: deploy.sh user@host domain}"
 domain="${2:?usage: deploy.sh user@host domain}"
@@ -27,6 +30,13 @@ remote 'mkdir -p dentalturnos/deploy'
 # COPYFILE_DISABLE stops macOS tar from adding AppleDouble "._*" files. The secrets file is never copied.
 COPYFILE_DISABLE=1 tar -C "$root/deploy" --exclude='.env' --exclude='._*' -czf - . | remote 'tar -xzf - -C dentalturnos/deploy'
 
+if [ -n "${BACKUP_RECIPIENT_FILE:-}" ]; then
+  # Only a public key may reach the server.
+  grep -q '^age1' "$BACKUP_RECIPIENT_FILE" && ! grep -q 'AGE-SECRET-KEY' "$BACKUP_RECIPIENT_FILE" ||
+    { echo "BACKUP_RECIPIENT_FILE must be the .pub file, not the private key" >&2; exit 1; }
+  remote 'cat > dentalturnos/backup-recipient.txt' < "$BACKUP_RECIPIENT_FILE"
+fi
+
 echo "==> copy images"
 docker save "dentalturnos-api:$tag" "dentalturnos-web:$tag" | gzip | remote 'gunzip | docker load' > /dev/null
 
@@ -41,6 +51,14 @@ setvar DOMAIN "$domain"
 setvar DEMO_DATA "$demo"
 setvar TAG "$tag"
 compose() { docker compose -f compose.yaml -f vps/compose.prod.yaml "$@"; }
+# Back up BEFORE the new version starts and migrates the schema. If the backup fails, the update stops here.
+if [ -n "$(compose ps -q --status running db)" ]; then
+  if [ -s ../backup-recipient.txt ]; then
+    bash vps/backup.sh
+  else
+    echo "WARNING: updating without a backup (no key installed; see deploy/ops/keygen.sh)" >&2
+  fi
+fi
 compose up -d --remove-orphans
 # "up --wait" over every service reports an error when the one-shot bootstrap container exits (even with code 0),
 # so wait only for the services that must keep running.
@@ -50,5 +68,12 @@ compose ps --all --format 'table {{.Service}}\t{{.Status}}'
 for image in dentalturnos-api dentalturnos-web; do
   docker images --format '{{.Repository}}:{{.Tag}}' "$image" | tail -n +4 | xargs -r docker rmi > /dev/null || true
 done
+# Daily backup at 03:00. The line is replaced, never duplicated, so deploying again is safe.
+if [ -s ../backup-recipient.txt ] && command -v crontab > /dev/null; then
+  mkdir -p "$HOME/dentalturnos/backups"
+  line="0 3 * * * $HOME/dentalturnos/deploy/vps/backup.sh >> $HOME/dentalturnos/backups/backup.log 2>&1 # dentalturnos-backup"
+  { crontab -l 2> /dev/null | grep -v '# dentalturnos-backup' || true; echo "$line"; } | crontab -
+  echo "backup schedule: daily 03:00"
+fi
 REMOTE
 echo "Deployed. Check it with deploy/vps/smoke-https.sh"

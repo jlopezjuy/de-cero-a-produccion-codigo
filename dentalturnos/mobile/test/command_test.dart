@@ -13,6 +13,17 @@ void main() {
     expect(((command.result as Error).error), isA<FormatException>());
   });
 
+  test('a response with a missing field becomes an error result too', () async {
+    // Casting a null JSON field throws a TypeError, which is a Dart Error and not an Exception.
+    final command = Command0<String>(() async => Result.ok(<String, Object?>{'name': null}['name'] as String));
+
+    await command.execute();
+
+    expect(command.running, isFalse);
+    expect(command.error, isTrue);
+    expect(command.completed, isFalse);
+  });
+
   test('a second call while one is running is ignored', () async {
     var calls = 0;
     final command = Command0<void>(() async {

@@ -24,9 +24,11 @@ abstract class Command<T> extends ChangeNotifier {
     notifyListeners();
     try {
       _result = await action();
-    } on Exception catch (e) {
-      // A response the app could not understand must not leave the screen silent.
-      _result = Result.error(e);
+    } catch (e, stackTrace) {
+      // A response the app could not understand must not leave the screen silent. Casting a missing JSON field
+      // throws a TypeError, which is not an Exception, so everything is caught here and logged.
+      debugPrint('Command failed: $e\n$stackTrace');
+      _result = Result.error(e is Exception ? e : Exception('Unexpected failure: $e'));
     } finally {
       _running = false;
       notifyListeners();

@@ -61,3 +61,21 @@ Ports 80 and 443 must be reachable from the internet: Let's Encrypt validates th
 - SSH host keys are not pinned in the simulation (the container is recreated every time). On a real server keep `StrictHostKeyChecking` at its default and verify the fingerprint your provider shows.
 - Images are built on your machine. A CI that publishes images to a registry would replace the `docker save | docker load` step.
 - No backups of the database volume and no log shipping. Both are required before real patients' data.
+
+## Going back to a previous version
+
+`deploy.sh` tags the images with the Git commit and the server keeps the last three.
+
+```bash
+deploy/vps/rollback.sh deploy@SERVER          # list versions
+deploy/vps/rollback.sh deploy@SERVER 1a2b3c4  # start that one
+```
+
+Only the images change. Migrations applied by the newer version stay in the database: if the older version cannot work
+with that schema, restore a backup instead.
+
+## Logs
+
+`provision.sh` limits each container to five log files of 10 MB. On a server provisioned before that, create
+`/etc/docker/daemon.json` the same way, restart Docker and recreate the containers.
+

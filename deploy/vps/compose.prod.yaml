@@ -5,7 +5,7 @@
 services:
   api:
     ports: !reset []
-    pull_policy: never # the image is loaded by deploy.sh; never try to pull "dentalturnos-api:local" from a registry
+    pull_policy: never # the image is loaded by deploy.sh; never try to pull it from a registry
 
   web:
     ports: !reset []

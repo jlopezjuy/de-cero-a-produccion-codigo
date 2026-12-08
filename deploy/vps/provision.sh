@@ -31,6 +31,17 @@ sshd -t
 systemctl reload ssh 2> /dev/null || kill -HUP "$(cat /run/sshd.pid)"
 
 echo "==> docker"
+# Without limits the container logs grow until the disk is full.
+if [ ! -f /etc/docker/daemon.json ]; then
+  install -d -m 755 /etc/docker
+  cat > /etc/docker/daemon.json <<'EOF'
+{
+  "log-driver": "json-file",
+  "log-opts": { "max-size": "10m", "max-file": "5" }
+}
+EOF
+  systemctl restart docker 2> /dev/null || true
+fi
 systemctl enable --now docker 2> /dev/null || echo "no systemd here: start dockerd yourself"
 
 echo "==> firewall"

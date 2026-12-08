@@ -24,7 +24,7 @@ services:
 
   api:
     build: ../dentalturnos/backend
-    image: dentalturnos-api:local
+    image: dentalturnos-api:${TAG:-local}
     restart: unless-stopped
     depends_on:
       db:
@@ -49,7 +49,7 @@ services:
 
   web:
     build: ../dentalturnos/web
-    image: dentalturnos-web:local
+    image: dentalturnos-web:${TAG:-local}
     restart: unless-stopped
     depends_on:
       api:

@@ -42,7 +42,9 @@ class MyCatalogIT {
     private static final ZoneId CLINIC = ZoneId.of("America/Argentina/Buenos_Aires");
     private static final RequestPostProcessor PATIENT = user("a-patient").authorities(() -> "ROLE_PATIENT");
     /** A Monday, far enough ahead to be in the future whenever the test runs. */
-    private static final LocalDate MONDAY = LocalDate.now(CLINIC).plusDays(14).with(TemporalAdjusters.nextOrSame(java.time.DayOfWeek.MONDAY));
+    private static final LocalDate MONDAY = LocalDate.now(CLINIC)
+        .plusDays(14)
+        .with(TemporalAdjusters.nextOrSame(java.time.DayOfWeek.MONDAY));
 
     @Autowired
     private MockMvc mvc;
@@ -71,18 +73,21 @@ class MyCatalogIT {
 
     @Test
     void listsSpecialtiesByName() throws Exception {
-        mvc.perform(get("/api/me/specialties").with(PATIENT)).andExpect(status().isOk()).andExpect(jsonPath("$[*].name", contains("Endodoncia", "Ortodoncia")));
+        mvc.perform(get("/api/me/specialties").with(PATIENT))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[*].name", contains("Endodoncia", "Ortodoncia")));
     }
 
     @Test
     void listsOnlyActiveDentistsInOrder() throws Exception {
-        mvc.perform(get("/api/me/dentists").with(PATIENT)).andExpect(status().isOk()).andExpect(jsonPath("$[*].lastName", contains("Ferreyra", "Sosa")));
+        mvc.perform(get("/api/me/dentists").with(PATIENT))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[*].lastName", contains("Ferreyra", "Sosa")));
     }
 
     @Test
     void filtersDentistsBySpecialty() throws Exception {
-        mvc
-            .perform(get("/api/me/dentists").param("specialtyId", String.valueOf(endodontics.getId())).with(PATIENT))
+        mvc.perform(get("/api/me/dentists").param("specialtyId", String.valueOf(endodontics.getId())).with(PATIENT))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[*].lastName", contains("Sosa")));
     }
@@ -94,7 +99,11 @@ class MyCatalogIT {
 
     @Test
     void theCatalogIsForPatientsOnly() throws Exception {
-        for (String url : new String[] { "/api/me/specialties", "/api/me/dentists", "/api/me/dentists/" + ferreyra.getId() + "/free-slots?date=" + MONDAY }) {
+        for (String url : new String[] {
+            "/api/me/specialties",
+            "/api/me/dentists",
+            "/api/me/dentists/" + ferreyra.getId() + "/free-slots?date=" + MONDAY,
+        }) {
             mvc.perform(get(url).with(user("an-admin").authorities(() -> "ROLE_ADMIN"))).andExpect(status().isForbidden());
             mvc.perform(get(url)).andExpect(status().isUnauthorized());
         }
@@ -106,8 +115,7 @@ class MyCatalogIT {
         appointment(ferreyra, MONDAY, "09:30", AppointmentStatus.CONFIRMED);
         appointment(ferreyra, MONDAY, "10:00", AppointmentStatus.CANCELLED);
 
-        mvc
-            .perform(get("/api/me/dentists/{id}/free-slots", ferreyra.getId()).param("date", MONDAY.toString()).with(PATIENT))
+        mvc.perform(get("/api/me/dentists/{id}/free-slots", ferreyra.getId()).param("date", MONDAY.toString()).with(PATIENT))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[*].startAt", contains(utc(MONDAY, "09:00"), utc(MONDAY, "10:00"), utc(MONDAY, "10:30"))))
             .andExpect(jsonPath("$[0].endAt").value(utc(MONDAY, "09:30")))
@@ -116,21 +124,32 @@ class MyCatalogIT {
     }
 
     @Test
-    void anotherDentistsAppointmentDoesNotTakeTheSlot() throws Exception {
+    void anotherDentistInAnotherOfficeDoesNotTakeTheSlot() throws Exception {
+        window(ferreyra, Weekday.MONDAY, "09:00", "10:00", 30);
+        Office other = OfficeResourceIT.createUpdatedEntity();
+        em.persist(other);
+        appointment(sosa, MONDAY, "09:00", AppointmentStatus.BOOKED, other);
+
+        mvc.perform(get("/api/me/dentists/{id}/free-slots", ferreyra.getId()).param("date", MONDAY.toString()).with(PATIENT)).andExpect(
+            jsonPath("$[*].startAt", contains(utc(MONDAY, "09:00"), utc(MONDAY, "09:30")))
+        );
+    }
+
+    @Test
+    void aTimeWhenTheOfficeIsOccupiedIsNotOffered() throws Exception {
         window(ferreyra, Weekday.MONDAY, "09:00", "10:00", 30);
         appointment(sosa, MONDAY, "09:00", AppointmentStatus.BOOKED);
 
-        mvc
-            .perform(get("/api/me/dentists/{id}/free-slots", ferreyra.getId()).param("date", MONDAY.toString()).with(PATIENT))
-            .andExpect(jsonPath("$[*].startAt", contains(utc(MONDAY, "09:00"), utc(MONDAY, "09:30"))));
+        mvc.perform(get("/api/me/dentists/{id}/free-slots", ferreyra.getId()).param("date", MONDAY.toString()).with(PATIENT)).andExpect(
+            jsonPath("$[*].startAt", contains(utc(MONDAY, "09:30")))
+        );
     }
 
     @Test
     void aDayWithoutAWindowHasNoSlots() throws Exception {
         window(ferreyra, Weekday.TUESDAY, "09:00", "11:00", 30);
 
-        mvc
-            .perform(get("/api/me/dentists/{id}/free-slots", ferreyra.getId()).param("date", MONDAY.toString()).with(PATIENT))
+        mvc.perform(get("/api/me/dentists/{id}/free-slots", ferreyra.getId()).param("date", MONDAY.toString()).with(PATIENT))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", empty()));
     }
@@ -140,22 +159,27 @@ class MyCatalogIT {
         LocalDate lastMonday = LocalDate.now(CLINIC).minusDays(7).with(TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
         window(ferreyra, Weekday.MONDAY, "09:00", "11:00", 30);
 
-        mvc
-            .perform(get("/api/me/dentists/{id}/free-slots", ferreyra.getId()).param("date", lastMonday.toString()).with(PATIENT))
+        mvc.perform(get("/api/me/dentists/{id}/free-slots", ferreyra.getId()).param("date", lastMonday.toString()).with(PATIENT))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", empty()));
     }
 
     @Test
     void aBadDateIsRejected() throws Exception {
-        mvc.perform(get("/api/me/dentists/{id}/free-slots", ferreyra.getId()).param("date", "05/04/2027").with(PATIENT)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/me/dentists/{id}/free-slots", ferreyra.getId()).param("date", "05/04/2027").with(PATIENT)).andExpect(
+            status().isBadRequest()
+        );
         mvc.perform(get("/api/me/dentists/{id}/free-slots", ferreyra.getId()).with(PATIENT)).andExpect(status().isBadRequest());
     }
 
     @Test
     void anUnknownOrInactiveDentistIsNotFound() throws Exception {
-        mvc.perform(get("/api/me/dentists/{id}/free-slots", 999_999_999L).param("date", MONDAY.toString()).with(PATIENT)).andExpect(status().isNotFound());
-        mvc.perform(get("/api/me/dentists/{id}/free-slots", retired.getId()).param("date", MONDAY.toString()).with(PATIENT)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/me/dentists/{id}/free-slots", 999_999_999L).param("date", MONDAY.toString()).with(PATIENT)).andExpect(
+            status().isNotFound()
+        );
+        mvc.perform(get("/api/me/dentists/{id}/free-slots", retired.getId()).param("date", MONDAY.toString()).with(PATIENT)).andExpect(
+            status().isNotFound()
+        );
     }
 
     // ---- helpers ----
@@ -171,23 +195,49 @@ class MyCatalogIT {
     }
 
     private Dentist dentist(String firstName, String lastName, boolean active, Specialty specialty) {
-        Dentist dentist = DentistResourceIT.createEntity().firstName(firstName).lastName(lastName).licenseNumber("MP-" + lastName).active(active);
+        Dentist dentist = DentistResourceIT.createEntity()
+            .firstName(firstName)
+            .lastName(lastName)
+            .licenseNumber("MP-" + lastName)
+            .active(active);
         dentist.getSpecialtieses().add(specialty);
         em.persist(dentist);
         return dentist;
     }
 
     private void window(Dentist dentist, Weekday day, String start, String end, int minutes) {
-        em.persist(new AvailabilitySlot().dayOfWeek(day).startTime(LocalTime.parse(start)).endTime(LocalTime.parse(end)).slotMinutes(minutes).dentist(dentist).office(office));
+        em.persist(
+            new AvailabilitySlot()
+                .dayOfWeek(day)
+                .startTime(LocalTime.parse(start))
+                .endTime(LocalTime.parse(end))
+                .slotMinutes(minutes)
+                .dentist(dentist)
+                .office(office)
+        );
         em.flush();
     }
 
     private void appointment(Dentist dentist, LocalDate day, String time, AppointmentStatus status) {
+        appointment(dentist, day, time, status, office);
+    }
+
+    private void appointment(Dentist dentist, LocalDate day, String time, AppointmentStatus status, Office room) {
         Instant start = day.atTime(LocalTime.parse(time)).atZone(CLINIC).toInstant();
         String unique = String.valueOf(System.nanoTime());
-        Patient patient = PatientResourceIT.createEntity().documentNumber(unique).email(unique + "@example.com");
+        Patient patient = PatientResourceIT.createEntity()
+            .documentNumber(unique)
+            .email(unique + "@example.com");
         em.persist(patient);
-        em.persist(new Appointment().startAt(start).endAt(start.plus(Duration.ofMinutes(30))).status(status).patient(patient).dentist(dentist).office(office));
+        em.persist(
+            new Appointment()
+                .startAt(start)
+                .endAt(start.plus(Duration.ofMinutes(30)))
+                .status(status)
+                .patient(patient)
+                .dentist(dentist)
+                .office(room)
+        );
         em.flush();
     }
 }

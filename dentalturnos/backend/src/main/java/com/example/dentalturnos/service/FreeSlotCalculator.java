@@ -18,8 +18,12 @@ public final class FreeSlotCalculator {
     /** A weekly availability window, in clinic wall-clock time. */
     public record Window(LocalTime start, LocalTime end, int stepMinutes, Long officeId, String officeName) {}
 
-    /** A period already taken by an active appointment. */
-    public record Busy(Instant startAt, Instant endAt) {}
+    /** A period taken by an active appointment: of the dentist (no office) or of somebody else in one office. */
+    public record Busy(Instant startAt, Instant endAt, Long officeId) {
+        public Busy(Instant startAt, Instant endAt) {
+            this(startAt, endAt, null);
+        }
+    }
 
     public record FreeSlot(Instant startAt, Instant endAt, Long officeId, String officeName) {}
 
@@ -30,9 +34,13 @@ public final class FreeSlotCalculator {
         for (Window window : windows) {
             Duration step = Duration.ofMinutes(window.stepMinutes());
             Instant windowEnd = date.atTime(window.end()).atZone(zone).toInstant();
-            for (Instant start = date.atTime(window.start()).atZone(zone).toInstant(); !start.plus(step).isAfter(windowEnd); start = start.plus(step)) {
+            for (
+                Instant start = date.atTime(window.start()).atZone(zone).toInstant();
+                !start.plus(step).isAfter(windowEnd);
+                start = start.plus(step)
+            ) {
                 Instant end = start.plus(step);
-                if (isFree(start, end, busy, now)) {
+                if (isFree(start, end, window.officeId(), busy, now)) {
                     free.add(new FreeSlot(start, end, window.officeId(), window.officeName()));
                 }
             }
@@ -41,7 +49,14 @@ public final class FreeSlotCalculator {
         return free;
     }
 
-    private static boolean isFree(Instant start, Instant end, List<Busy> busy, Instant now) {
-        return start.isAfter(now) && busy.stream().noneMatch(b -> b.startAt().isBefore(end) && b.endAt().isAfter(start));
+    private static boolean isFree(Instant start, Instant end, Long officeId, List<Busy> busy, Instant now) {
+        return (
+            start.isAfter(now) &&
+            busy
+                .stream()
+                .noneMatch(
+                    b -> (b.officeId() == null || b.officeId().equals(officeId)) && b.startAt().isBefore(end) && b.endAt().isAfter(start)
+                )
+        );
     }
 }

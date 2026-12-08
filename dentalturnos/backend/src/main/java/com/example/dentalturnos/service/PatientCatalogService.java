@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Sort;
@@ -53,11 +54,19 @@ public class PatientCatalogService {
     }
 
     public List<SpecialtySummaryDTO> specialties() {
-        return specialtyRepository.findAll(Sort.by("name")).stream().map(s -> new SpecialtySummaryDTO(s.getId(), s.getName())).toList();
+        return specialtyRepository
+            .findAll(Sort.by("name"))
+            .stream()
+            .map(s -> new SpecialtySummaryDTO(s.getId(), s.getName()))
+            .toList();
     }
 
     public List<DentistSummaryDTO> dentists(Long specialtyId) {
-        return dentistRepository.findActive(specialtyId).stream().map(d -> new DentistSummaryDTO(d.getId(), d.getFirstName(), d.getLastName())).toList();
+        return dentistRepository
+            .findActive(specialtyId)
+            .stream()
+            .map(d -> new DentistSummaryDTO(d.getId(), d.getFirstName(), d.getLastName()))
+            .toList();
     }
 
     /** Empty when the dentist does not exist or is not active. */
@@ -65,8 +74,16 @@ public class PatientCatalogService {
         return activeDentist(dentistId).map(dentist -> {
             Instant dayStart = date.atStartOfDay(clinicZone).toInstant();
             Instant dayEnd = date.plusDays(1).atStartOfDay(clinicZone).toInstant();
-            List<Busy> busy = appointmentRepository.findActiveBetween(dentistId, dayStart, dayEnd).stream().map(a -> new Busy(a.getStartAt(), a.getEndAt())).toList();
-            return FreeSlotCalculator.compute(date, clinicZone, windows(dentistId, date), busy, clock.instant())
+            List<Window> windows = windows(dentistId, date);
+            List<Busy> busy = new ArrayList<>();
+            appointmentRepository
+                .findActiveBetween(dentistId, dayStart, dayEnd)
+                .forEach(a -> busy.add(new Busy(a.getStartAt(), a.getEndAt())));
+            // Another dentist may be using the office: those times cannot be booked either.
+            appointmentRepository
+                .findActiveInOffices(windows.stream().map(Window::officeId).toList(), dayStart, dayEnd)
+                .forEach(a -> busy.add(new Busy(a.getStartAt(), a.getEndAt(), a.getOffice().getId())));
+            return FreeSlotCalculator.compute(date, clinicZone, windows, busy, clock.instant())
                 .stream()
                 .map(PatientCatalogService::toDto)
                 .toList();
@@ -79,7 +96,8 @@ public class PatientCatalogService {
      */
     public void requireBookable(Long dentistId, Long officeId, Instant startAt, Instant endAt) {
         LocalDate date = startAt.atZone(clinicZone).toLocalDate();
-        boolean offered = activeDentist(dentistId).isPresent() &&
+        boolean offered =
+            activeDentist(dentistId).isPresent() &&
             FreeSlotCalculator.compute(date, clinicZone, windows(dentistId, date), List.of(), clock.instant())
                 .stream()
                 .anyMatch(slot -> slot.startAt().equals(startAt) && slot.endAt().equals(endAt) && slot.officeId().equals(officeId));

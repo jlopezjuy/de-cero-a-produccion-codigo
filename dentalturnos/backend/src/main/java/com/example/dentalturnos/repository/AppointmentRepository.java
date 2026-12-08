@@ -2,6 +2,7 @@ package com.example.dentalturnos.repository;
 
 import com.example.dentalturnos.domain.Appointment;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -56,6 +57,20 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
         """
     )
     List<Appointment> findActiveBetween(@Param("dentistId") Long dentistId, @Param("from") Instant from, @Param("to") Instant to);
+
+    @Query(
+        """
+        select a from Appointment a
+        where a.office.id in :officeIds
+          and a.status <> com.example.dentalturnos.domain.enumeration.AppointmentStatus.CANCELLED
+          and a.startAt < :to and a.endAt > :from
+        """
+    )
+    List<Appointment> findActiveInOffices(
+        @Param("officeIds") Collection<Long> officeIds,
+        @Param("from") Instant from,
+        @Param("to") Instant to
+    );
 
     @Query(
         """

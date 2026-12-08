@@ -49,16 +49,22 @@ cd dentalturnos/deploy
 setvar() { if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi; }
 setvar DOMAIN "$domain"
 setvar DEMO_DATA "$demo"
-setvar TAG "$tag"
 compose() { docker compose -f compose.yaml -f vps/compose.prod.yaml "$@"; }
 # Back up BEFORE the new version starts and migrates the schema. If the backup fails, the update stops here.
-if [ -n "$(compose ps -q --status running db)" ]; then
+# The data lives in the volume, so a stopped database still needs the backup.
+if [ -n "$(docker volume ls -q --filter 'name=^dentalturnos-deploy_dbdata$')" ]; then
   if [ -s ../backup-recipient.txt ]; then
-    bash vps/backup.sh
+    [ -n "$(compose ps -q --status running db)" ] || compose up -d --wait db
+    # This script arrives on standard input: nothing it runs may read from it.
+    status=0; bash vps/backup.sh < /dev/null || status=$?
+    # 3 means there is no data to lose, for example after a first deployment that never finished.
+    [ "$status" -eq 0 ] || [ "$status" -eq 3 ] || exit "$status"
   else
     echo "WARNING: updating without a backup (no key installed; see deploy/ops/keygen.sh)" >&2
   fi
 fi
+# Only now: a failed backup must leave the file naming the version that is still running.
+setvar TAG "$tag"
 compose up -d --remove-orphans
 # "up --wait" over every service reports an error when the one-shot bootstrap container exits (even with code 0),
 # so wait only for the services that must keep running.

@@ -26,6 +26,7 @@ deploy/vps/sim/deploy.sh    # the real deploy.sh, with demo data
 deploy/vps/sim/check.sh     # 11 checks over HTTPS, from outside
 deploy/vps/sim/reboot.sh    # restart the "machine"; the stack must come back by itself
 deploy/vps/sim/drill.sh     # backup, restore and monitor drill (see below)
+deploy/vps/sim/safety.sh    # updates, backups and restores that fail halfway (needs BACKUP_KEY)
 deploy/vps/sim/incidents.sh # broken version, dead process, leaked secrets, log limits, password guessing
 deploy/vps/sim/down.sh      # remove everything, including the throwaway key pair
 ```

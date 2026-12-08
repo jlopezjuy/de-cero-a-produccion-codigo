@@ -2,6 +2,7 @@ package com.example.ministock.web.rest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -79,7 +80,12 @@ class CheckoutIT {
         StringBuilder items = new StringBuilder();
         for (int i = 0; i < productIdAndQuantity.length; i += 2) {
             if (i > 0) items.append(',');
-            items.append("{\"productId\":").append(productIdAndQuantity[i]).append(",\"quantity\":").append(productIdAndQuantity[i + 1]).append('}');
+            items
+                .append("{\"productId\":")
+                .append(productIdAndQuantity[i])
+                .append(",\"quantity\":")
+                .append(productIdAndQuantity[i + 1])
+                .append('}');
         }
         return "{\"paymentMethod\":\"CASH\",\"items\":[" + items + "]}";
     }
@@ -110,7 +116,8 @@ class CheckoutIT {
         Long pen = data.product(10, "2.50");
         data.user("seller2");
 
-        String forged = "{\"paymentMethod\":\"CASH\",\"seller\":{\"login\":\"seller2\"},\"items\":[{\"productId\":" + pen + ",\"quantity\":1}]}";
+        String forged =
+            "{\"paymentMethod\":\"CASH\",\"seller\":{\"login\":\"seller2\"},\"items\":[{\"productId\":" + pen + ",\"quantity\":1}]}";
         MvcResult result = checkout(seller, forged);
 
         assertThat(result.getResponse().getStatus()).isEqualTo(201);
@@ -126,7 +133,9 @@ class CheckoutIT {
         data.inTx(() -> em.find(com.example.ministock.domain.Product.class, pen).salePrice(new BigDecimal("9.99")));
 
         assertThat(data.salePriceOf(pen)).isEqualByComparingTo("9.99");
-        assertThat(data.all(SaleItem.class)).singleElement().satisfies(i -> assertThat(i.getUnitPrice()).isEqualByComparingTo("2.50"));
+        assertThat(data.all(SaleItem.class))
+            .singleElement()
+            .satisfies(i -> assertThat(i.getUnitPrice()).isEqualByComparingTo("2.50"));
     }
 
     @Test
@@ -168,9 +177,17 @@ class CheckoutIT {
     void theSameProductOnTwoLinesCountsOnceAgainstTheStock() throws Exception {
         Long pen = data.product(5, "2.50");
 
-        assertThat(checkout(seller, body(pen, 3, pen, 3)).getResponse().getStatus()).isEqualTo(409);
+        assertThat(
+            checkout(seller, body(pen, 3, pen, 3))
+                .getResponse()
+                .getStatus()
+        ).isEqualTo(409);
         assertThat(data.stockOf(pen)).isEqualTo(5);
-        assertThat(checkout(seller, body(pen, 2, pen, 3)).getResponse().getStatus()).isEqualTo(201);
+        assertThat(
+            checkout(seller, body(pen, 2, pen, 3))
+                .getResponse()
+                .getStatus()
+        ).isEqualTo(201);
         assertThat(data.stockOf(pen)).isZero();
     }
 
@@ -196,13 +213,22 @@ class CheckoutIT {
                 for (Future<Integer> response : responses) statuses.add(response.get());
 
                 assertThat(statuses).as("round %d: only 201 or 409", round).containsOnly(201, 409);
-                assertThat(statuses.stream().filter(s -> s == 201).count()).as("round %d: winners", round).isEqualTo(1);
+                assertThat(
+                    statuses
+                        .stream()
+                        .filter(s -> s == 201)
+                        .count()
+                )
+                    .as("round %d: winners", round)
+                    .isEqualTo(1);
                 assertThat(data.stockOf(lastOne)).as("round %d: final stock", round).isZero();
             }
         } finally {
             pool.shutdownNow();
         }
-        assertThat(data.all(Sale.class)).hasSize(rounds).allSatisfy(s -> assertThat(s.getStatus()).isEqualTo(SaleStatus.COMPLETED));
+        assertThat(data.all(Sale.class))
+            .hasSize(rounds)
+            .allSatisfy(s -> assertThat(s.getStatus()).isEqualTo(SaleStatus.COMPLETED));
         assertThat(data.count(StockMovement.class)).isEqualTo(rounds);
     }
 
@@ -211,7 +237,8 @@ class CheckoutIT {
         Long pen = data.product(10, "2.50");
         var admin = user("an-admin").authorities(() -> "ROLE_ADMIN");
         JsonNode current = om.readTree(
-            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/products/{id}", pen).with(admin))
+            mvc
+                .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/products/{id}", pen).with(admin))
                 .andReturn()
                 .getResponse()
                 .getContentAsString()
@@ -220,13 +247,43 @@ class CheckoutIT {
         ((tools.jackson.databind.node.ObjectNode) current).put("name", "Renamed");
 
         int status = mvc
-            .perform(put("/api/products/{id}", pen).with(admin).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(current)))
+            .perform(
+                put("/api/products/{id}", pen).with(admin).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(current))
+            )
             .andReturn()
             .getResponse()
             .getStatus();
 
         assertThat(status).isEqualTo(200);
         assertThat(data.stockOf(pen)).isEqualTo(10);
-        assertThat(data.all(com.example.ministock.domain.Product.class)).singleElement().satisfies(p -> assertThat(p.getName()).isEqualTo("Renamed"));
+        assertThat(data.all(com.example.ministock.domain.Product.class))
+            .singleElement()
+            .satisfies(p -> assertThat(p.getName()).isEqualTo("Renamed"));
+    }
+
+    @Test
+    void quantitiesThatWouldOverflowAreRejected() throws Exception {
+        Long pen = data.product(10, "2.50");
+
+        // MAX + MAX + 3 wraps around to 1 with int arithmetic: it must not become a sale of one unit.
+        MvcResult result = checkout(seller, body(pen, Integer.MAX_VALUE, pen, Integer.MAX_VALUE, pen, 3));
+
+        assertThat(result.getResponse().getStatus()).isEqualTo(400);
+        assertThat(data.stockOf(pen)).isEqualTo(10);
+        assertThat(data.count(Sale.class)).isZero();
+    }
+
+    @Test
+    void aProductWithHistoryCannotBeDeleted() throws Exception {
+        Long pen = data.product(10, "2.50");
+        checkout(seller, body(pen, 1));
+
+        MvcResult result = mvc
+            .perform(delete("/api/products/{id}", pen).with(user("an-admin").authorities(() -> "ROLE_ADMIN")))
+            .andReturn();
+
+        assertThat(result.getResponse().getStatus()).isEqualTo(409);
+        assertThat(data.count(StockMovement.class)).isEqualTo(1);
+        assertThat(data.stockOf(pen)).isEqualTo(9);
     }
 }

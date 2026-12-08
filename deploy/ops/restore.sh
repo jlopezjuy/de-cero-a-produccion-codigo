@@ -28,7 +28,16 @@ docker run --rm -i -v "$key_abs:/key:ro" "$AGE_IMAGE" age -d -i /key < "$backup"
 docker run --rm -i postgres:18.6 pg_restore --list < "$work/dump" > /dev/null
 
 echo "==> save the current data, in case this backup is the wrong one"
-remote -n dentalturnos/deploy/vps/backup.sh
+saved="$(remote -n dentalturnos/deploy/vps/backup.sh)"
+echo "$saved"
+safety="$(sed -n 's/^backup written: \([^ ]*\) .*/\1/p' <<<"$saved")"
+# From here on a failure can leave the database empty and the API stopped: say how to get back.
+trap 'status=$?; rm -rf "$work"
+if [ "$status" -ne 0 ]; then
+  echo "RESTORE FAILED: the database may be empty and the API stopped. Do not start the API yet." >&2
+  echo "The data from before this run is on the server: $safety" >&2
+  echo "Copy it with deploy/ops/fetch-backups.sh and run restore.sh again with that file." >&2
+fi' EXIT
 
 echo "==> stop the API and replace the database"
 remote -n "$compose stop api"

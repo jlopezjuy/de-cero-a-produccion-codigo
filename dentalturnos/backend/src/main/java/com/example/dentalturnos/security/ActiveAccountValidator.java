@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * A signed token only says what was true when it was issued. This checks that it is still true: the account exists,
- * is active and keeps every role the token claims. The user comes from the same cache the application already
+ * is the same one (a login can be deleted and created again), is active and keeps every role the token claims. The user comes from the same cache the application already
  * clears when it changes an account; a change made by hand in the database is seen when that cache expires.
  */
 @Component
@@ -33,6 +33,10 @@ public class ActiveAccountValidator implements OAuth2TokenValidator<Jwt> {
     public OAuth2TokenValidatorResult validate(Jwt token) {
         var user = userRepository.findOneWithAuthoritiesByLogin(token.getSubject()).filter(User::isActivated);
         if (user.isEmpty()) {
+            return REVOKED;
+        }
+        Number claimedId = token.getClaim(SecurityUtils.USER_ID_CLAIM);
+        if (claimedId != null && claimedId.longValue() != user.orElseThrow().getId()) {
             return REVOKED;
         }
         var current = user.orElseThrow().getAuthorities().stream().map(Authority::getName).collect(Collectors.toSet());

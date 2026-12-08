@@ -48,6 +48,15 @@ class SessionSecurityIT {
         return dto;
     }
 
+    private void recreate(AdminUserDTO dto) {
+        dto.setId(null);
+        var user = userService.registerUser(dto, PASSWORD);
+        userService.activateRegistration(user.getActivationKey());
+        dto.setId(user.getId());
+        dto.setActivated(true);
+        userService.updateUser(dto);
+    }
+
     private ResultActions signIn(String login, String password, String address) throws Exception {
         return mvc.perform(
             post("/api/authenticate")
@@ -101,6 +110,18 @@ class SessionSecurityIT {
         userService.deleteUser(user.getLogin());
 
         account(bearer).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void anAccountCreatedAgainWithTheSameLoginDoesNotRevivePreviousSessions() throws Exception {
+        var user = newUser(AuthoritiesConstants.USER);
+        var bearer = token(user.getLogin());
+        userService.deleteUser(user.getLogin());
+
+        recreate(user);
+
+        account(bearer).andExpect(status().isUnauthorized());
+        account(token(user.getLogin())).andExpect(status().isOk());
     }
 
     @Test

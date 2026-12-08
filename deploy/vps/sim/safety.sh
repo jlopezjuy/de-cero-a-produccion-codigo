@@ -97,5 +97,14 @@ check "the half-loaded database is not accepted as a backup" test "$status" -ne 
 check "running restore.sh with the good copy works" restore
 check "the patients are back" test "$(patients 2> /dev/null)" = "$patients_before"
 
+echo "==> restore after the whole stack was removed"
+server "$compose down" > /dev/null 2>&1
+status=0; restore || status=$?
+check "restore.sh stops without touching anything" test "$status" -ne 0
+check "it says how to start the database" grep -q 'up -d --wait db' "$work/restore.log"
+server "$compose up -d --wait db" > /dev/null 2>&1
+check "restore.sh then works" restore
+check "the whole site is back" test "$(server "$compose ps --status running --services" | grep -cE '^(db|api|web|caddy)$')" = 4
+
 echo "$failures failure(s)"
 [ "$failures" -eq 0 ]

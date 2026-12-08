@@ -31,7 +31,11 @@ echo "==> save the current data, in case this backup is the wrong one"
 status=0
 saved="$(remote -n dentalturnos/deploy/vps/backup.sh)" || status=$?
 # 3: nothing to save, which is what a restore that stopped halfway leaves behind.
-[ "$status" -eq 0 ] || [ "$status" -eq 3 ] || exit "$status"
+if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then
+  echo "Nothing was changed. If the stack is stopped, start the database on the server first:" >&2
+  echo "  $compose up -d --wait db" >&2
+  exit "$status"
+fi
 echo "$saved"
 safety="$(sed -n 's/^backup written: \([^ ]*\) .*/\1/p' <<<"$saved")"
 # From here on a failure can leave the database empty and the API stopped: say how to get back.
@@ -54,6 +58,6 @@ remote -n "$compose exec -T db createdb -U dentalturnos dentalturnos"
 # a partial one that would look like a good backup.
 remote "$compose exec -T db pg_restore -U dentalturnos -d dentalturnos --no-owner --single-transaction" < "$work/dump"
 
-echo "==> start the API"
-remote -n "$compose up -d --wait api"
+echo "==> start the application"
+remote -n "$compose up -d --wait api web caddy"
 echo "Restored from $backup"

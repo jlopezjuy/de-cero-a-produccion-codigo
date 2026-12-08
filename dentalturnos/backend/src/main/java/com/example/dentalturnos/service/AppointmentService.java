@@ -97,6 +97,7 @@ public class AppointmentService {
             appointmentRepository.findById(appointmentDTO.getId()).ifPresent(stored -> {
                 AppointmentStatusTransitions.requireAllowed(stored.getStatus(), appointment.getStatus());
                 requireOpen(stored.getStatus());
+                requireCancelReason(appointment);
                 // The DTO has no version: keep the one just read, so a concurrent change makes this save fail.
                 appointment.setVersion(stored.getVersion());
             });
@@ -129,6 +130,7 @@ public class AppointmentService {
                     appointmentMapper.partialUpdate(existingAppointment, appointmentDTO);
                     AppointmentStatusTransitions.requireAllowed(previousStatus, existingAppointment.getStatus());
                     requireOpen(previousStatus);
+                    requireCancelReason(existingAppointment);
                     validateTimeSlot(existingAppointment);
 
                     return existingAppointment;
@@ -147,14 +149,12 @@ public class AppointmentService {
      */
     public Optional<AppointmentDTO> cancel(Long id, String reason) {
         LOG.debug("Request to cancel Appointment : {}", id);
-        return appointmentRepository
-            .findById(id)
-            .map(appointment -> {
-                AppointmentStatusTransitions.requireAllowed(appointment.getStatus(), AppointmentStatus.CANCELLED);
-                appointment.setStatus(AppointmentStatus.CANCELLED);
-                appointment.setCancelReason(reason);
-                return appointmentMapper.toDto(appointmentRepository.saveAndFlush(appointment));
-            });
+        return appointmentRepository.findById(id).map(appointment -> {
+            AppointmentStatusTransitions.requireAllowed(appointment.getStatus(), AppointmentStatus.CANCELLED);
+            appointment.setStatus(AppointmentStatus.CANCELLED);
+            appointment.setCancelReason(reason);
+            return appointmentMapper.toDto(appointmentRepository.saveAndFlush(appointment));
+        });
     }
 
     /**
@@ -220,6 +220,16 @@ public class AppointmentService {
             }
         }
         return false;
+    }
+
+    /** Cancelling through the generated CRUD follows the same rule as the cancel endpoint. */
+    private static void requireCancelReason(Appointment appointment) {
+        if (
+            appointment.getStatus() == AppointmentStatus.CANCELLED &&
+            (appointment.getCancelReason() == null || appointment.getCancelReason().isBlank())
+        ) {
+            throw new InvalidAppointmentException("A cancellation needs a reason.", "cancelreasonrequired");
+        }
     }
 
     private static void requireOpen(AppointmentStatus stored) {

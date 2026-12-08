@@ -33,7 +33,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureMockMvc
-@WithMockUser
+@WithMockUser(authorities = "ROLE_ADMIN")
 @Transactional
 class AppointmentRulesIT {
 
@@ -89,6 +89,26 @@ class AppointmentRulesIT {
 
         em.clear();
         assertThat(appointmentRepository.findById(stored.getId()).orElseThrow().getReason()).isNotEqualTo("rewritten");
+    }
+
+    @Test
+    void cancellingThroughPutOrPatchAlsoNeedsAReason() throws Exception {
+        Appointment stored = persisted(AppointmentStatus.BOOKED);
+        stored.setCancelReason(null);
+        em.flush();
+        AppointmentDTO cancelled = appointmentMapper.toDto(stored);
+        cancelled.setStatus(AppointmentStatus.CANCELLED);
+
+        mvc.perform(
+            put(URL + "/{id}", stored.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(om.writeValueAsBytes(cancelled))
+        ).andExpect(status().isBadRequest());
+        mvc.perform(
+            patch(URL + "/{id}", stored.getId())
+                .contentType("application/merge-patch+json")
+                .content(om.writeValueAsBytes(Map.of("id", stored.getId(), "status", "CANCELLED")))
+        ).andExpect(status().isBadRequest());
     }
 
     @ParameterizedTest

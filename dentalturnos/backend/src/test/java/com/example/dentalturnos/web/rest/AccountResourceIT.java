@@ -787,4 +787,18 @@ class AccountResourceIT {
             )
             .andExpect(status().isBadRequest());
     }
+
+    @Test
+    @Transactional
+    void testRegisterRejectsPasswordShorterThanEightCharacters() throws Exception {
+        ManagedUserVM shortPassword = new ManagedUserVM();
+        shortPassword.setLogin("short-password");
+        shortPassword.setPassword("1234567");
+        shortPassword.setEmail("short-password@example.com");
+        shortPassword.setLangKey("en");
+
+        restAccountMockMvc
+            .perform(post("/api/register").contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(shortPassword)))
+            .andExpect(status().isBadRequest());
+    }
 }

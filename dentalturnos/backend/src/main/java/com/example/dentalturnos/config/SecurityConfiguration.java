@@ -45,6 +45,8 @@ public class SecurityConfiguration {
                     .requestMatchers("/api/account/reset-password/init").permitAll()
                     .requestMatchers("/api/account/reset-password/finish").permitAll()
                     .requestMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
+                    // Listing every login makes guessing passwords easier: only admins need it.
+                    .requestMatchers("/api/users", "/api/users/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .requestMatchers("/api/me/**").hasAuthority(AuthoritiesConstants.PATIENT)
                     .requestMatchers(
                         "/api/patients/**",

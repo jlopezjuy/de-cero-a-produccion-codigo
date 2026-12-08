@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -186,9 +187,9 @@ class AppointmentConcurrencyIT {
         return mvc
             .perform(
                 patch("/api/appointments/{id}", id)
-                    .with(user("receptionist"))
+                    .with(user("receptionist").authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                     .contentType("application/merge-patch+json")
-                    .content(om.writeValueAsBytes(Map.of("id", id, "status", newStatus.name())))
+                    .content(om.writeValueAsBytes(Map.of("id", id, "status", newStatus.name(), "cancelReason", "Patient called in")))
             )
             .andReturn()
             .getResponse()

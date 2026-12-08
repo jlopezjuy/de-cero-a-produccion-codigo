@@ -66,6 +66,12 @@ class PublicUserResourceIT {
     }
 
     @Test
+    @WithMockUser(authorities = AuthoritiesConstants.USER)
+    void onlyAdminsCanListLogins() throws Exception {
+        restUserMockMvc.perform(get("/api/users")).andExpect(status().isForbidden());
+    }
+
+    @Test
     @Transactional
     void getAllPublicUsers() throws Exception {
         // Initialize the database

@@ -40,7 +40,8 @@ public class TenantResolver implements CurrentTenantIdentifierResolver<Long>, Hi
         }
         if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken jwt) {
             Object claim = jwt.getToken().getClaims().get(TENANT_CLAIM);
-            return claim instanceof Number n ? n.longValue() : NO_TENANT;
+            // Only real ids count: a signed 0 must not turn into ROOT, which sees every company.
+            return claim instanceof Number n && n.longValue() > 0 ? n.longValue() : NO_TENANT;
         }
         return unauthenticatedIsRoot ? ROOT : NO_TENANT;
     }

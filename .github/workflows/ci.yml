@@ -1,10 +1,10 @@
 name: CI
 
-# Runs on every push to main, on every chapter tag (cap01-... , ministock-v1, agendasaas-v1) and on pull requests.
+# Runs on every push to main, on every chapter tag (cap01-... , e2/..., ministock-v1, agendasaas-v1) and on pull requests.
 on:
   push:
     branches: [main]
-    tags: ['cap*', '*-v1']
+    tags: ['cap*', '*-v1', 'e2/**']
   pull_request:
 
 # A newer run of the same ref replaces an older one that is still going.

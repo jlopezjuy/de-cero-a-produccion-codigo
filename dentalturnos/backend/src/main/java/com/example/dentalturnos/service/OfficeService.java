@@ -1,6 +1,8 @@
 package com.example.dentalturnos.service;
 
 import com.example.dentalturnos.domain.Office;
+import com.example.dentalturnos.repository.AppointmentRepository;
+import com.example.dentalturnos.repository.AvailabilitySlotRepository;
 import com.example.dentalturnos.repository.OfficeRepository;
 import com.example.dentalturnos.service.dto.OfficeDTO;
 import com.example.dentalturnos.service.mapper.OfficeMapper;
@@ -26,7 +28,18 @@ public class OfficeService {
 
     private final OfficeMapper officeMapper;
 
-    public OfficeService(OfficeRepository officeRepository, OfficeMapper officeMapper) {
+    private final AppointmentRepository appointmentRepository;
+
+    private final AvailabilitySlotRepository availabilitySlotRepository;
+
+    public OfficeService(
+        OfficeRepository officeRepository,
+        OfficeMapper officeMapper,
+        AppointmentRepository appointmentRepository,
+        AvailabilitySlotRepository availabilitySlotRepository
+    ) {
+        this.appointmentRepository = appointmentRepository;
+        this.availabilitySlotRepository = availabilitySlotRepository;
         this.officeRepository = officeRepository;
         this.officeMapper = officeMapper;
     }
@@ -107,6 +120,9 @@ public class OfficeService {
      */
     public void delete(Long id) {
         LOG.debug("Request to delete Office : {}", id);
+        if (appointmentRepository.existsByOfficeId(id) || availabilitySlotRepository.existsByOfficeId(id)) {
+            throw new RecordInUseException("An office with appointments or an agenda cannot be deleted.");
+        }
         officeRepository.deleteById(id);
     }
 }

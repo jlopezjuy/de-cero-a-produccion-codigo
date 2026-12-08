@@ -106,6 +106,11 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
             .withTitle("Patient conflict")
             .withDetail(ex.getMessage())
             .build();
+        if (ex instanceof com.example.dentalturnos.service.RecordInUseException) return ProblemDetailWithCauseBuilder.instance()
+            .withStatus(HttpStatus.CONFLICT.value())
+            .withTitle("Record in use")
+            .withDetail(ex.getMessage())
+            .build();
         if (ex instanceof com.example.dentalturnos.service.ClosedAppointmentException) return ProblemDetailWithCauseBuilder.instance()
             .withStatus(HttpStatus.CONFLICT.value())
             .withTitle("Appointment closed")

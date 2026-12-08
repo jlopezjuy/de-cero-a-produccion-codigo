@@ -1,6 +1,8 @@
 package com.example.dentalturnos.service;
 
 import com.example.dentalturnos.domain.Dentist;
+import com.example.dentalturnos.repository.AppointmentRepository;
+import com.example.dentalturnos.repository.AvailabilitySlotRepository;
 import com.example.dentalturnos.repository.DentistRepository;
 import com.example.dentalturnos.service.dto.DentistDTO;
 import com.example.dentalturnos.service.mapper.DentistMapper;
@@ -26,7 +28,18 @@ public class DentistService {
 
     private final DentistMapper dentistMapper;
 
-    public DentistService(DentistRepository dentistRepository, DentistMapper dentistMapper) {
+    private final AppointmentRepository appointmentRepository;
+
+    private final AvailabilitySlotRepository availabilitySlotRepository;
+
+    public DentistService(
+        DentistRepository dentistRepository,
+        DentistMapper dentistMapper,
+        AppointmentRepository appointmentRepository,
+        AvailabilitySlotRepository availabilitySlotRepository
+    ) {
+        this.appointmentRepository = appointmentRepository;
+        this.availabilitySlotRepository = availabilitySlotRepository;
         this.dentistRepository = dentistRepository;
         this.dentistMapper = dentistMapper;
     }
@@ -120,6 +133,9 @@ public class DentistService {
      */
     public void delete(Long id) {
         LOG.debug("Request to delete Dentist : {}", id);
+        if (appointmentRepository.existsByDentistId(id) || availabilitySlotRepository.existsByDentistId(id)) {
+            throw new RecordInUseException("A dentist with appointments or an agenda cannot be deleted.");
+        }
         dentistRepository.deleteById(id);
     }
 }

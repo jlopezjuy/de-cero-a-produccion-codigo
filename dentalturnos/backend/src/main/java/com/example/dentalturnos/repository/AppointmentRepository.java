@@ -20,6 +20,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
 
     boolean existsByPatientId(Long patientId);
 
+    boolean existsByDentistId(Long dentistId);
+
+    boolean existsByOfficeId(Long officeId);
+
     Optional<Appointment> findByIdAndPatientId(Long id, Long patientId);
 
     default Optional<Appointment> findOneWithEagerRelationships(Long id) {

@@ -17,6 +17,8 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface DentistRepository extends DentistRepositoryWithBagRelationships, JpaRepository<Dentist, Long> {
+    boolean existsBySpecialtiesesId(Long specialtyId);
+
     @Query(
         """
         select distinct d from Dentist d left join d.specialtieses sp

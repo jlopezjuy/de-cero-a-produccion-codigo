@@ -1,6 +1,7 @@
 package com.example.dentalturnos.service;
 
 import com.example.dentalturnos.domain.Specialty;
+import com.example.dentalturnos.repository.DentistRepository;
 import com.example.dentalturnos.repository.SpecialtyRepository;
 import com.example.dentalturnos.service.dto.SpecialtyDTO;
 import com.example.dentalturnos.service.mapper.SpecialtyMapper;
@@ -26,7 +27,14 @@ public class SpecialtyService {
 
     private final SpecialtyMapper specialtyMapper;
 
-    public SpecialtyService(SpecialtyRepository specialtyRepository, SpecialtyMapper specialtyMapper) {
+    private final DentistRepository dentistRepository;
+
+    public SpecialtyService(
+        SpecialtyRepository specialtyRepository,
+        SpecialtyMapper specialtyMapper,
+        DentistRepository dentistRepository
+    ) {
+        this.dentistRepository = dentistRepository;
         this.specialtyRepository = specialtyRepository;
         this.specialtyMapper = specialtyMapper;
     }
@@ -107,6 +115,9 @@ public class SpecialtyService {
      */
     public void delete(Long id) {
         LOG.debug("Request to delete Specialty : {}", id);
+        if (dentistRepository.existsBySpecialtiesesId(id)) {
+            throw new RecordInUseException("A specialty that a dentist has cannot be deleted.");
+        }
         specialtyRepository.deleteById(id);
     }
 }

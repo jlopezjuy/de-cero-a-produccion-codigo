@@ -14,6 +14,10 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface AvailabilitySlotRepository extends JpaRepository<AvailabilitySlot, Long> {
+    boolean existsByDentistId(Long dentistId);
+
+    boolean existsByOfficeId(Long officeId);
+
     @Query("select s from AvailabilitySlot s join fetch s.office where s.dentist.id = :dentistId and s.dayOfWeek = :day")
     List<AvailabilitySlot> findWindows(@Param("dentistId") Long dentistId, @Param("day") com.example.dentalturnos.domain.enumeration.Weekday day);
 

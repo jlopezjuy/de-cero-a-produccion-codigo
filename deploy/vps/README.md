@@ -25,7 +25,8 @@ deploy/vps/sim/up.sh        # a fresh "server", provisioned with the real provis
 deploy/vps/sim/deploy.sh    # the real deploy.sh, with demo data
 deploy/vps/sim/check.sh     # 11 checks over HTTPS, from outside
 deploy/vps/sim/reboot.sh    # restart the "machine"; the stack must come back by itself
-deploy/vps/sim/drill.sh     # operations drill (see below)
+deploy/vps/sim/drill.sh     # backup, restore and monitor drill (see below)
+deploy/vps/sim/incidents.sh # broken version, dead process, leaked secrets, log limits
 deploy/vps/sim/down.sh      # remove everything, including the throwaway key pair
 ```
 
@@ -57,7 +58,7 @@ Ports 80 and 443 must be reachable from the internet: Let's Encrypt validates th
 | Caddy keeps retrying and the site shows a certificate error | The domain does not point to this server yet, or port 80/443 is closed. `docker compose logs caddy` on the server shows the ACME error. |
 | `docker compose up --wait` exits with an error although everything runs | The one-shot `bootstrap` container exits by design. `deploy.sh` waits only for `db api web caddy`. |
 | Reprovisioning cut my SSH session | Never `pkill sshd`: it also kills the process that carries your session. Reload with `systemctl reload ssh`. |
-| Passwords changed after redeploying | They do not: the secrets file is created only if missing. To rotate, delete it and also remove the database volume (`down -v`), or Postgres keeps the old password. |
+| Passwords changed after redeploying | They do not: the secrets file is created only if missing. To rotate, run `vps/rotate-secrets.sh` on the server: it changes the password inside Postgres too, and keeps the data. |
 
 ## Known limits
 
@@ -129,3 +130,12 @@ With the simulated server running and deployed with a backup key:
 BACKUP_KEY=~/dentalturnos-backup.key deploy/vps/sim/drill.sh
 ```
 
+## Rotate the secrets
+
+If the database password or the session signing key may have leaked, run on the server:
+
+```bash
+dentalturnos/deploy/vps/rotate-secrets.sh
+```
+
+Every open session ends and the API restarts. The data stays.

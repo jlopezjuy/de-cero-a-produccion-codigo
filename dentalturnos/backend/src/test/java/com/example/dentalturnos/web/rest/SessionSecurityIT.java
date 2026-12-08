@@ -9,6 +9,7 @@ import com.example.dentalturnos.IntegrationTest;
 import com.example.dentalturnos.security.AuthoritiesConstants;
 import com.example.dentalturnos.service.UserService;
 import com.example.dentalturnos.service.dto.AdminUserDTO;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -111,5 +112,25 @@ class SessionSecurityIT {
 
         signIn(user.getLogin(), PASSWORD, "10.9.9.9").andExpect(status().isTooManyRequests()).andExpect(header().exists("Retry-After"));
         signIn(user.getLogin(), PASSWORD, "10.8.8.8").andExpect(status().isOk());
+    }
+
+    @Test
+    void theEmailDoesNotGiveASecondSetOfAttempts() throws Exception {
+        var user = newUser(AuthoritiesConstants.USER);
+        for (int i = 0; i < 5; i++) {
+            signIn(user.getLogin(), "wrong-password-" + i, "10.7.7.7").andExpect(status().isUnauthorized());
+        }
+
+        signIn(user.getEmail(), PASSWORD, "10.7.7.7").andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void guessesByEmailAlsoBlockTheLogin() throws Exception {
+        var user = newUser(AuthoritiesConstants.USER);
+        for (int i = 0; i < 5; i++) {
+            signIn(user.getEmail().toUpperCase(Locale.ROOT), "wrong-password-" + i, "10.6.6.6").andExpect(status().isUnauthorized());
+        }
+
+        signIn(user.getLogin(), PASSWORD, "10.6.6.6").andExpect(status().isTooManyRequests());
     }
 }

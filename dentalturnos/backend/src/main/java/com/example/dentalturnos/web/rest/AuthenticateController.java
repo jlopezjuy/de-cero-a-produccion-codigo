@@ -4,6 +4,8 @@ import static com.example.dentalturnos.security.SecurityUtils.AUTHORITIES_CLAIM;
 import static com.example.dentalturnos.security.SecurityUtils.JWT_ALGORITHM;
 import static com.example.dentalturnos.security.SecurityUtils.USER_ID_CLAIM;
 
+import com.example.dentalturnos.domain.User;
+import com.example.dentalturnos.repository.UserRepository;
 import com.example.dentalturnos.security.DomainUserDetailsService.UserWithId;
 import com.example.dentalturnos.security.LoginThrottle;
 import com.example.dentalturnos.web.rest.vm.LoginVM;
@@ -52,11 +54,15 @@ public class AuthenticateController {
 
     private final LoginThrottle loginThrottle;
 
+    private final UserRepository userRepository;
+
     public AuthenticateController(
         JwtEncoder jwtEncoder,
         AuthenticationManagerBuilder authenticationManagerBuilder,
-        LoginThrottle loginThrottle
+        LoginThrottle loginThrottle,
+        UserRepository userRepository
     ) {
+        this.userRepository = userRepository;
         this.loginThrottle = loginThrottle;
         this.jwtEncoder = jwtEncoder;
         this.authenticationManagerBuilder = authenticationManagerBuilder;
@@ -66,7 +72,9 @@ public class AuthenticateController {
     public ResponseEntity<JWTToken> authorize(@Valid @RequestBody LoginVM loginVM, HttpServletRequest request) {
         // Behind the proxies this is the visitor's address: see server.forward-headers-strategy.
         var address = request.getRemoteAddr();
-        if (!loginThrottle.tryAttempt(loginVM.getUsername(), address)) {
+        // Signing in accepts the login or the email: both must spend the same account's attempts.
+        var account = userRepository.findOneByEmailIgnoreCase(loginVM.getUsername()).map(User::getLogin).orElse(loginVM.getUsername());
+        if (!loginThrottle.tryAttempt(account, address)) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, Long.toString(LoginThrottle.WINDOW.toSeconds()))
                 .build();
@@ -74,7 +82,7 @@ public class AuthenticateController {
         var authenticationToken = new UsernamePasswordAuthenticationToken(loginVM.getUsername(), loginVM.getPassword());
 
         var authentication = authenticationManagerBuilder.getObject().authenticate(authenticationToken);
-        loginThrottle.succeeded(loginVM.getUsername(), address);
+        loginThrottle.succeeded(account, address);
         SecurityContextHolder.getContext().setAuthentication(authentication);
         String jwt = this.createToken(authentication, loginVM.isRememberMe());
         var httpHeaders = new HttpHeaders();

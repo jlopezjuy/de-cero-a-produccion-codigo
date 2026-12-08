@@ -4,12 +4,14 @@ import com.example.dentalturnos.config.SecurityConfiguration;
 import com.example.dentalturnos.config.SecurityJwtConfiguration;
 import com.example.dentalturnos.config.WebConfigurer;
 import com.example.dentalturnos.management.SecurityMetersService;
+import com.example.dentalturnos.repository.UserRepository;
 import com.example.dentalturnos.web.rest.AuthenticateController;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tech.jhipster.config.JHipsterProperties;
 
 @Target(ElementType.TYPE)
@@ -31,4 +33,6 @@ import tech.jhipster.config.JHipsterProperties;
         JwtAuthenticationTestUtils.class,
     }
 )
+// The controller looks up the account behind an email; these tests have no database.
+@MockitoBean(types = UserRepository.class)
 public @interface AuthenticationIntegrationTest {}

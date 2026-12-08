@@ -59,5 +59,11 @@ remote -n "$compose exec -T db createdb -U dentalturnos dentalturnos"
 remote "$compose exec -T db pg_restore -U dentalturnos -d dentalturnos --no-owner --single-transaction" < "$work/dump"
 
 echo "==> start the application"
-remote -n "$compose up -d --wait api web caddy"
+remote -n "$compose up -d --wait api"
+# The data is in place from here on: a failure now is not a reason to restore something else.
+trap 'rm -rf "$work"' EXIT
+remote -n "$compose up -d --wait web caddy" || {
+  echo "Restored from $backup, but the site did not start. Check it on the server: $compose logs web caddy" >&2
+  exit 1
+}
 echo "Restored from $backup"

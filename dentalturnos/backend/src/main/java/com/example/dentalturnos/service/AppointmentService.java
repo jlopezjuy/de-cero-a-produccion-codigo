@@ -62,6 +62,11 @@ public class AppointmentService {
         this.officeRepository = officeRepository;
     }
 
+    /** For operations that change several appointments: take the booking lock before the first write. */
+    public void lockSchedule() {
+        appointmentRepository.lockSchedule();
+    }
+
     /**
      * Save a appointment.
      *

@@ -40,6 +40,7 @@ public class AppointmentReschedulingService {
      * @return the new appointment, or empty when the original does not exist.
      */
     public Optional<AppointmentDTO> reschedule(Long id, RescheduleAppointmentRequest request) {
+        appointmentService.lockSchedule();
         return appointmentService
             .findOne(id)
             .map(original -> {

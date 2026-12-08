@@ -74,4 +74,11 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
         @Param("endAt") Instant endAt,
         @Param("excludedId") Long excludedId
     );
+
+    /**
+     * Makes bookings wait for each other until the transaction ends. With two exclusion constraints, simultaneous
+     * inserts can deadlock in PostgreSQL; one lock taken first means there is never a cycle.
+     */
+    @Query(value = "select cast(pg_advisory_xact_lock(hashtext('appointment-schedule')) as text)", nativeQuery = true)
+    String lockSchedule();
 }

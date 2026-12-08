@@ -70,6 +70,7 @@ public class AppointmentService {
      */
     public AppointmentDTO save(AppointmentDTO appointmentDTO) {
         LOG.debug("Request to save Appointment : {}", appointmentDTO);
+        appointmentRepository.lockSchedule();
         return reportingOverlaps(() -> {
             if (appointmentDTO.getStatus() != AppointmentStatus.BOOKED) {
                 throw new InvalidAppointmentException("A new appointment must be BOOKED.", "invalidinitialstatus");
@@ -89,6 +90,7 @@ public class AppointmentService {
      */
     public AppointmentDTO update(AppointmentDTO appointmentDTO) {
         LOG.debug("Request to update Appointment : {}", appointmentDTO);
+        appointmentRepository.lockSchedule();
         return reportingOverlaps(() -> {
             Appointment appointment = appointmentMapper.toEntity(appointmentDTO);
             attachReferences(appointment, appointmentDTO);
@@ -111,6 +113,7 @@ public class AppointmentService {
      */
     public Optional<AppointmentDTO> partialUpdate(AppointmentDTO appointmentDTO) {
         LOG.debug("Request to partially update Appointment : {}", appointmentDTO);
+        appointmentRepository.lockSchedule();
 
         return reportingOverlaps(() ->
             appointmentRepository

@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -66,6 +67,7 @@ class AppointmentConcurrencyIT {
     @MockitoSpyBean
     private AppointmentRepository appointmentRepository;
 
+    private final List<String> conflicts = new CopyOnWriteArrayList<>();
     private TransactionTemplate tx;
     private Appointment existing;
 
@@ -115,6 +117,7 @@ class AppointmentConcurrencyIT {
                 Appointment candidate = candidateAt(ELEVEN_AM.plus(Duration.ofHours(round)));
                 CyclicBarrier startTogether = new CyclicBarrier(threads);
                 List<Future<Integer>> responses = new ArrayList<>();
+                conflicts.clear();
                 for (int i = 0; i < threads; i++) {
                     responses.add(
                         pool.submit(() -> {
@@ -137,6 +140,9 @@ class AppointmentConcurrencyIT {
                 )
                     .as("round %d: winners", round)
                     .isEqualTo(1);
+                assertThat(conflicts)
+                    .as("round %d: losers must be told about the overlap, not about a deadlock", round)
+                    .allMatch(body -> body.contains("already has an active appointment"));
             }
         } finally {
             pool.shutdownNow();
@@ -200,7 +206,7 @@ class AppointmentConcurrencyIT {
     }
 
     private int postStatus(Appointment appointment) throws Exception {
-        return mvc
+        var response = mvc
             .perform(
                 post("/api/appointments")
                     .with(user("receptionist"))
@@ -208,8 +214,11 @@ class AppointmentConcurrencyIT {
                     .content(om.writeValueAsBytes(appointmentMapper.toDto(appointment)))
             )
             .andReturn()
-            .getResponse()
-            .getStatus();
+            .getResponse();
+        if (response.getStatus() == 409) {
+            conflicts.add(response.getContentAsString());
+        }
+        return response.getStatus();
     }
 
     private long countAtDentist() {

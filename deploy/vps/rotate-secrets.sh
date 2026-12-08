@@ -2,7 +2,7 @@
 # Replaces the database password and the key that signs the sessions. Run it ON the server, when either may have
 # leaked. Every open session ends: people have to sign in again. The site is down while the API restarts.
 # If it stops halfway, run it again: it reaches PostgreSQL without the old password, so it always recovers.
-# It does NOT change the admin's password (change it in the panel) or the backup key (see deploy/ops/keygen.sh).
+# It does NOT change the admin's password (POST /api/account/change-password) or the backup key (see deploy/ops/keygen.sh).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"          # dentalturnos/deploy
 cd "$here"

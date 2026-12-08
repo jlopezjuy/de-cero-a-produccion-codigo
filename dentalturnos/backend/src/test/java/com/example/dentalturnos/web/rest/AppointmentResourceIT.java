@@ -51,8 +51,8 @@ class AppointmentResourceIT {
     private static final Instant DEFAULT_START_AT = Instant.ofEpochMilli(0L);
     private static final Instant UPDATED_START_AT = Instant.ofEpochMilli(1702696568993L);
 
-    private static final Instant DEFAULT_END_AT = Instant.ofEpochMilli(0L);
-    private static final Instant UPDATED_END_AT = Instant.ofEpochMilli(1702696568993L);
+    private static final Instant DEFAULT_END_AT = Instant.ofEpochMilli(1_800_000L);
+    private static final Instant UPDATED_END_AT = Instant.ofEpochMilli(1702698368993L);
 
     private static final AppointmentStatus DEFAULT_STATUS = AppointmentStatus.BOOKED;
     private static final AppointmentStatus UPDATED_STATUS = AppointmentStatus.CONFIRMED;

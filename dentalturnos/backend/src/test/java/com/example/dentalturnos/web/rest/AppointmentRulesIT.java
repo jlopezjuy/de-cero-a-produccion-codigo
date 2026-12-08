@@ -1,6 +1,7 @@
 package com.example.dentalturnos.web.rest;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -22,6 +23,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -137,6 +139,28 @@ class AppointmentRulesIT {
 
         em.clear();
         assertThat(appointmentRepository.findById(stored.getId()).orElseThrow().getPatient().getId()).isEqualTo(other.getId());
+    }
+
+    @Test
+    void anAppointmentMustLastSomeTime() throws Exception {
+        AppointmentDTO instant = appointmentMapper.toDto(appointment(AppointmentStatus.BOOKED));
+        instant.setEndAt(instant.getStartAt());
+
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(instant))).andExpect(
+            status().isBadRequest()
+        );
+
+        assertThat(appointmentRepository.count()).isZero();
+    }
+
+    /** An empty time range overlaps nothing, so the exclusion constraints cannot catch it: the table needs its own check. */
+    @Test
+    void theDatabaseRejectsAZeroLengthAppointmentToo() {
+        Appointment instant = appointment(AppointmentStatus.BOOKED).endAt(START);
+
+        assertThatThrownBy(() -> appointmentRepository.saveAndFlush(instant))
+            .isInstanceOf(DataIntegrityViolationException.class)
+            .hasStackTraceContaining("appointment_positive_duration");
     }
 
     private Appointment appointment(AppointmentStatus initial) {

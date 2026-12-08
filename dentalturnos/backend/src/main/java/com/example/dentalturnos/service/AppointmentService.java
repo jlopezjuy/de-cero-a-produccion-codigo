@@ -263,8 +263,8 @@ public class AppointmentService {
     }
 
     private void validateTimeSlot(Appointment appointment) {
-        if (appointment.getEndAt().isBefore(appointment.getStartAt())) {
-            throw new InvalidTimeRangeException();
+        if (!appointment.getEndAt().isAfter(appointment.getStartAt())) {
+            throw new InvalidTimeRangeException("End time must be after start time");
         }
         if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
             return;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -31,7 +32,11 @@ class ApiException implements Exception {
 /// Stateless HTTP wrapper: base URL, bearer token, JSON in and out, and the mapping of
 /// error responses to [ApiException]. It knows nothing about appointments.
 class ApiClient {
-  ApiClient({required this.baseUrl, required this.tokens, http.Client? httpClient}) : _http = httpClient ?? http.Client();
+  ApiClient({required this.baseUrl, required this.tokens, http.Client? httpClient, this.timeout = const Duration(seconds: 15)})
+    : _http = httpClient ?? http.Client();
+
+  /// How long to wait for a complete answer. Giving up does not undo a request the server already received.
+  final Duration timeout;
 
   final Uri baseUrl;
   final TokenStore tokens;
@@ -53,8 +58,10 @@ class ApiClient {
 
     final http.Response response;
     try {
-      response = await http.Response.fromStream(await _http.send(request));
+      response = await _http.send(request).then(http.Response.fromStream).timeout(timeout);
     } on http.ClientException {
+      throw const ApiException(ApiErrorKind.unreachable);
+    } on TimeoutException {
       throw const ApiException(ApiErrorKind.unreachable);
     }
 

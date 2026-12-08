@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dentalturnos_mobile/data/services/api_client.dart';
@@ -104,6 +105,17 @@ void main() {
       baseUrl: Uri.parse('http://api.test'),
       tokens: tokens,
       httpClient: MockClient((_) async => throw http.ClientException('no route')),
+    );
+
+    await expectLater(api.get('/x'), throwsA(isA<ApiException>().having((e) => e.kind, 'kind', ApiErrorKind.unreachable)));
+  });
+
+  test('a server that never answers is reported as unreachable', () async {
+    final api = ApiClient(
+      baseUrl: Uri.parse('http://api.test'),
+      tokens: tokens,
+      httpClient: MockClient((_) => Completer<http.Response>().future),
+      timeout: const Duration(milliseconds: 10),
     );
 
     await expectLater(api.get('/x'), throwsA(isA<ApiException>().having((e) => e.kind, 'kind', ApiErrorKind.unreachable)));

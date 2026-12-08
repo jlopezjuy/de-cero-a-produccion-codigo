@@ -64,7 +64,7 @@ a_sale_takes_stock_off() { # token
 a_sale_without_stock_is_refused() { # token
   local id before
   id="$(product_field "$1" CUA-1 "p['id']")"; before="$(product_field "$1" CUA-1 "p['stock']")"
-  [ "$(checkout_status "$1" "$id" 999999)" = 409 ] && [ "$(product_field "$1" CUA-1 "p['stock']")" -eq "$before" ]
+  [ "$(checkout_status "$1" "$id" 100000)" = 409 ] && [ "$(product_field "$1" CUA-1 "p['stock']")" -eq "$before" ]
 }
 
 check "web serves the Angular app"                  body_has '<app-root' "$WEB/"

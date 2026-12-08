@@ -50,10 +50,12 @@ check "the update stops" test "$status" -ne 0
 check "the server keeps naming the version it runs" test "$(env_tag)" = previous
 
 echo "==> update while the database is stopped"
+pretend_older_version
 server 'docker stop dentalturnos-deploy-db-1' > /dev/null
 before="$(backups)"
-update || true
+check "the update succeeds" update
 check "the data is backed up before the update" test "$(backups)" -gt "$before"
+check "the new version starts" test "$(api_image)" != dentalturnos-api:previous
 
 patients_before="$(patients)"
 [ "$patients_before" -gt 0 ] || { echo "FAIL  the simulated server has no demo patients"; exit 1; }
@@ -78,6 +80,21 @@ status=0; server dentalturnos/deploy/vps/backup.sh > "$work/backup.log" 2>&1 || 
 check "an empty database is not reported as a backup" test "$status" -ne 0
 check "no backup file is left for it" test "$(backups)" = "$before"
 check "running restore.sh again works" restore
+check "the patients are back" test "$(patients 2> /dev/null)" = "$patients_before"
+
+echo "==> a restore that fails while loading the data"
+# A backup cut short: its table of contents reads fine, so the failure only shows halfway through the load.
+. "$ops/age.sh"
+age_image
+docker run --rm -i -v "$key:/key:ro" "$AGE_IMAGE" age -d -i /key < "$copy" > "$work/plain"
+head -c "$(($(wc -c < "$work/plain") * 9 / 10))" "$work/plain" |
+  docker run --rm -i "$AGE_IMAGE" age -r "$(cat "$key.pub")" > "$work/cut.dump.age"
+status=0
+CONFIRM=yes "$ops/restore.sh" "$target" "$key" "$work/cut.dump.age" > "$work/cut.log" 2>&1 || status=$?
+check "the restore fails" test "$status" -ne 0
+status=0; server dentalturnos/deploy/vps/backup.sh > "$work/backup.log" 2>&1 || status=$?
+check "the half-loaded database is not accepted as a backup" test "$status" -ne 0
+check "running restore.sh with the good copy works" restore
 check "the patients are back" test "$(patients 2> /dev/null)" = "$patients_before"
 
 echo "$failures failure(s)"

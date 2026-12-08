@@ -50,7 +50,9 @@ echo "==> stop the API and replace the database"
 remote -n "$compose stop api"
 remote -n "$compose exec -T db dropdb -U dentalturnos --force --if-exists dentalturnos"
 remote -n "$compose exec -T db createdb -U dentalturnos dentalturnos"
-remote "$compose exec -T db pg_restore -U dentalturnos -d dentalturnos --no-owner --exit-on-error" < "$work/dump"
+# One transaction: a load that stops halfway leaves the database empty, which backup.sh refuses to save, instead of
+# a partial one that would look like a good backup.
+remote "$compose exec -T db pg_restore -U dentalturnos -d dentalturnos --no-owner --single-transaction" < "$work/dump"
 
 echo "==> start the API"
 remote -n "$compose up -d --wait api"

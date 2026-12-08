@@ -3,17 +3,21 @@ package com.example.dentalturnos.config;
 import static com.example.dentalturnos.security.SecurityUtils.JWT_ALGORITHM;
 
 import com.example.dentalturnos.management.SecurityMetersService;
+import com.example.dentalturnos.security.ActiveAccountValidator;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.nimbusds.jose.util.Base64;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
@@ -26,8 +30,12 @@ public class SecurityJwtConfiguration {
     private String jwtKey;
 
     @Bean
-    public JwtDecoder jwtDecoder(SecurityMetersService metersService) {
+    public JwtDecoder jwtDecoder(SecurityMetersService metersService, ObjectProvider<ActiveAccountValidator> activeAccount) {
         NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withSecretKey(getSecretKey()).macAlgorithm(JWT_ALGORITHM).build();
+        // Absent only in the narrow tests that start the security chain without a database.
+        activeAccount.ifAvailable(validator ->
+            jwtDecoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefault(), validator))
+        );
         return token -> {
             try {
                 return jwtDecoder.decode(token);
@@ -42,6 +50,8 @@ public class SecurityJwtConfiguration {
                     e.getMessage().contains("Invalid unsecured/JWS/JWE")
                 ) {
                     metersService.trackTokenMalformed();
+                } else if (e.getMessage().contains("The account of this session changed")) {
+                    LOG.debug("Rejected a session of an account that changed");
                 } else {
                     LOG.error("Unknown JWT error {}", e.getMessage());
                 }

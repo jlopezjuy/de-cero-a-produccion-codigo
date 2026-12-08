@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Rehearses four incidents on the simulated server, after sim/up.sh and sim/deploy.sh: a version that does not
-# start, a process that dies, leaked secrets and logs that grow without limit. It leaves the server healthy.
+# Rehearses five incidents on the simulated server, after sim/up.sh and sim/deploy.sh: a version that does not
+# start, a process that dies, leaked secrets, logs that grow without limit and someone guessing passwords. It leaves the server healthy.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=common.sh
@@ -70,3 +70,12 @@ for name in db api web caddy; do
 done
 pass "the four containers keep at most 50 MB of logs each"
 srv 'df -h / | tail -n 1'
+
+# 5. Someone guesses passwords, pretending to be a different visitor every time
+guess() { # attempt number -> HTTP status
+  web_curl -o /dev/null -w '%{http_code}' -X POST "https://$SIM_DOMAIN/api/authenticate" \
+    -H 'Content-Type: application/json' -H "X-Forwarded-For: 203.0.113.$1" -d "{\"username\":\"nobody-$$\",\"password\":\"guess-$1\"}"
+}
+for i in 1 2 3 4 5; do [ "$(guess "$i")" = 401 ] || fail "attempt $i was not a plain rejection"; done
+[ "$(guess 6)" = 429 ] || fail "the sixth guess was not refused: a forged X-Forwarded-For gets around the limit"
+pass "guessing passwords is refused after five attempts, whatever the visitor claims to be"

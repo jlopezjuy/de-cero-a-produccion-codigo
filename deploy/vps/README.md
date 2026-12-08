@@ -26,7 +26,7 @@ deploy/vps/sim/deploy.sh    # the real deploy.sh, with demo data
 deploy/vps/sim/check.sh     # 11 checks over HTTPS, from outside
 deploy/vps/sim/reboot.sh    # restart the "machine"; the stack must come back by itself
 deploy/vps/sim/drill.sh     # backup, restore and monitor drill (see below)
-deploy/vps/sim/incidents.sh # broken version, dead process, leaked secrets, log limits
+deploy/vps/sim/incidents.sh # broken version, dead process, leaked secrets, log limits, password guessing
 deploy/vps/sim/down.sh      # remove everything, including the throwaway key pair
 ```
 
@@ -57,7 +57,7 @@ Ports 80 and 443 must be reachable from the internet: Let's Encrypt validates th
 |---|---|
 | Caddy keeps retrying and the site shows a certificate error | The domain does not point to this server yet, or port 80/443 is closed. `docker compose logs caddy` on the server shows the ACME error. |
 | `docker compose up --wait` exits with an error although everything runs | The one-shot `bootstrap` container exits by design. `deploy.sh` waits only for `db api web caddy`. |
-| Reprovisioning cut my SSH session | Never `pkill sshd`: it also kills the process that carries your session. Reload with `systemctl reload ssh`. |
+| Signing in answers 429 | Five wrong passwords for an account, or twenty from one address, block it for fifteen minutes. The counts reset when the API restarts. |\n| Reprovisioning cut my SSH session | Never `pkill sshd`: it also kills the process that carries your session. Reload with `systemctl reload ssh`. |
 | Passwords changed after redeploying | They do not: the secrets file is created only if missing. To rotate, run `vps/rotate-secrets.sh` on the server: it changes the password inside Postgres too, and keeps the data. |
 
 ## Known limits

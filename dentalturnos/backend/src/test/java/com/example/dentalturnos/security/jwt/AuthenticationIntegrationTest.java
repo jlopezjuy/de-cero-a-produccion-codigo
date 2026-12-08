@@ -26,6 +26,8 @@ import tech.jhipster.config.JHipsterProperties;
         SecurityJwtConfiguration.class,
         SecurityMetersService.class,
         AuthenticateController.class,
+        com.example.dentalturnos.security.LoginThrottle.class,
+        com.example.dentalturnos.config.ClockConfiguration.class,
         JwtAuthenticationTestUtils.class,
     }
 )

@@ -5,8 +5,10 @@ import static com.example.dentalturnos.security.SecurityUtils.JWT_ALGORITHM;
 import static com.example.dentalturnos.security.SecurityUtils.USER_ID_CLAIM;
 
 import com.example.dentalturnos.security.DomainUserDetailsService.UserWithId;
+import com.example.dentalturnos.security.LoginThrottle;
 import com.example.dentalturnos.web.rest.vm.LoginVM;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.time.Instant;
@@ -48,16 +50,31 @@ public class AuthenticateController {
 
     private final AuthenticationManagerBuilder authenticationManagerBuilder;
 
-    public AuthenticateController(JwtEncoder jwtEncoder, AuthenticationManagerBuilder authenticationManagerBuilder) {
+    private final LoginThrottle loginThrottle;
+
+    public AuthenticateController(
+        JwtEncoder jwtEncoder,
+        AuthenticationManagerBuilder authenticationManagerBuilder,
+        LoginThrottle loginThrottle
+    ) {
+        this.loginThrottle = loginThrottle;
         this.jwtEncoder = jwtEncoder;
         this.authenticationManagerBuilder = authenticationManagerBuilder;
     }
 
     @PostMapping("/authenticate")
-    public ResponseEntity<JWTToken> authorize(@Valid @RequestBody LoginVM loginVM) {
+    public ResponseEntity<JWTToken> authorize(@Valid @RequestBody LoginVM loginVM, HttpServletRequest request) {
+        // Behind the proxies this is the visitor's address: see server.forward-headers-strategy.
+        var address = request.getRemoteAddr();
+        if (!loginThrottle.tryAttempt(loginVM.getUsername(), address)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(LoginThrottle.WINDOW.toSeconds()))
+                .build();
+        }
         var authenticationToken = new UsernamePasswordAuthenticationToken(loginVM.getUsername(), loginVM.getPassword());
 
         var authentication = authenticationManagerBuilder.getObject().authenticate(authenticationToken);
+        loginThrottle.succeeded(loginVM.getUsername(), address);
         SecurityContextHolder.getContext().setAuthentication(authentication);
         String jwt = this.createToken(authentication, loginVM.isRememberMe());
         var httpHeaders = new HttpHeaders();

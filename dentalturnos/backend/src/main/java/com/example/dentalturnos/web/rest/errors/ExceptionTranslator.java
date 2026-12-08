@@ -101,6 +101,11 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
         if (
             ex instanceof com.example.dentalturnos.service.AppointmentOverlapException
         ) return (ProblemDetailWithCause) new AppointmentConflictException(ex.getMessage()).getBody();
+        if (ex instanceof com.example.dentalturnos.service.PatientConflictException) return ProblemDetailWithCauseBuilder.instance()
+            .withStatus(HttpStatus.CONFLICT.value())
+            .withTitle("Patient conflict")
+            .withDetail(ex.getMessage())
+            .build();
         if (ex instanceof com.example.dentalturnos.service.ClosedAppointmentException) return ProblemDetailWithCauseBuilder.instance()
             .withStatus(HttpStatus.CONFLICT.value())
             .withTitle("Appointment closed")

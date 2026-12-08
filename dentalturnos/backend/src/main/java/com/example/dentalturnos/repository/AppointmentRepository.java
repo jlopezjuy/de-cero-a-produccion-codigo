@@ -18,6 +18,8 @@ import org.springframework.stereotype.Repository;
 public interface AppointmentRepository extends JpaRepository<Appointment, Long>, JpaSpecificationExecutor<Appointment> {
     Page<Appointment> findByPatientId(Long patientId, Pageable pageable);
 
+    boolean existsByPatientId(Long patientId);
+
     Optional<Appointment> findByIdAndPatientId(Long id, Long patientId);
 
     default Optional<Appointment> findOneWithEagerRelationships(Long id) {

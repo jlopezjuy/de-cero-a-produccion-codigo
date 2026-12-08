@@ -19,6 +19,10 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
 
     Optional<Patient> findOneByUserLogin(String login);
 
+    boolean existsByDocumentNumber(String documentNumber);
+
+    boolean existsByDocumentNumberAndIdNot(String documentNumber, Long id);
+
     /** Document number starts with the term, or last name contains it. The term must already have LIKE wildcards escaped with '\\'. */
     @Query(
         """

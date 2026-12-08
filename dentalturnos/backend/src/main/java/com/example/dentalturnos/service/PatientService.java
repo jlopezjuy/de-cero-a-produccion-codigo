@@ -1,6 +1,7 @@
 package com.example.dentalturnos.service;
 
 import com.example.dentalturnos.domain.Patient;
+import com.example.dentalturnos.repository.AppointmentRepository;
 import com.example.dentalturnos.repository.PatientRepository;
 import com.example.dentalturnos.service.dto.PatientDTO;
 import com.example.dentalturnos.service.mapper.PatientMapper;
@@ -25,7 +26,14 @@ public class PatientService {
 
     private final PatientMapper patientMapper;
 
-    public PatientService(PatientRepository patientRepository, PatientMapper patientMapper) {
+    private final AppointmentRepository appointmentRepository;
+
+    public PatientService(
+        PatientRepository patientRepository,
+        PatientMapper patientMapper,
+        AppointmentRepository appointmentRepository
+    ) {
+        this.appointmentRepository = appointmentRepository;
         this.patientRepository = patientRepository;
         this.patientMapper = patientMapper;
     }
@@ -38,6 +46,7 @@ public class PatientService {
      */
     public PatientDTO save(PatientDTO patientDTO) {
         LOG.debug("Request to save Patient : {}", patientDTO);
+        requireFreeDocumentNumber(patientDTO);
         Patient patient = patientMapper.toEntity(patientDTO);
         patient = patientRepository.save(patient);
         return patientMapper.toDto(patient);
@@ -51,6 +60,7 @@ public class PatientService {
      */
     public PatientDTO update(PatientDTO patientDTO) {
         LOG.debug("Request to update Patient : {}", patientDTO);
+        requireFreeDocumentNumber(patientDTO);
         Patient patient = patientMapper.toEntity(patientDTO);
         patient = patientRepository.save(patient);
         return patientMapper.toDto(patient);
@@ -64,6 +74,7 @@ public class PatientService {
      */
     public Optional<PatientDTO> partialUpdate(PatientDTO patientDTO) {
         LOG.debug("Request to partially update Patient : {}", patientDTO);
+        requireFreeDocumentNumber(patientDTO);
 
         return patientRepository
             .findById(patientDTO.getId())
@@ -116,6 +127,23 @@ public class PatientService {
      */
     public void delete(Long id) {
         LOG.debug("Request to delete Patient : {}", id);
+        if (appointmentRepository.existsByPatientId(id)) {
+            throw new PatientConflictException("A patient with appointments cannot be deleted.");
+        }
         patientRepository.deleteById(id);
+    }
+
+    /** Checked before writing: when the database rejects it, the number ends up in its log and in ours. */
+    private void requireFreeDocumentNumber(PatientDTO patient) {
+        String number = patient.getDocumentNumber();
+        if (number == null) {
+            return;
+        }
+        boolean taken = patient.getId() == null
+            ? patientRepository.existsByDocumentNumber(number)
+            : patientRepository.existsByDocumentNumberAndIdNot(number, patient.getId());
+        if (taken) {
+            throw new PatientConflictException("Another patient already has that document number.");
+        }
     }
 }

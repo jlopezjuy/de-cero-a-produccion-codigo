@@ -1,7 +1,6 @@
 """One-shot setup that runs after the API is healthy. Standard library only. Safe to run again.
 
-1. Replaces the well-known default admin password (admin/admin) with ADMIN_PASSWORD and deactivates the default
-   "user" account.
+1. Logs in as admin with ADMIN_PASSWORD (the API itself replaced the factory password when it started).
 2. When DEMO_DATA=true and the clinic is empty, loads believable demo data through the real API (so every rule
    of the API applies to it) and creates a demo patient account.
 
@@ -62,26 +61,11 @@ def wait_for_api():
     sys.exit("The API did not become healthy.")
 
 
-def secure_default_accounts():
+def admin_login():
+    """The API sets this password itself on its first start (APPLICATION_ADMIN_PASSWORD), before it listens."""
     token = login("admin", ADMIN_PASSWORD)
-    if token:
-        print("admin: password already set")
-    else:
-        token = login("admin", "admin")
-        if not token:
-            sys.exit("admin cannot log in with ADMIN_PASSWORD nor with the default password.")
-        call("POST", "/api/account/change-password", {"currentPassword": "admin", "newPassword": ADMIN_PASSWORD}, token)
-        token = login("admin", ADMIN_PASSWORD)
-        print("admin: default password replaced")
-    try:
-        user = call("GET", "/api/admin/users/user", token=token)
-        if user.get("activated"):
-            user["activated"] = False
-            call("PUT", "/api/admin/users", user, token)
-            print("user: default account deactivated")
-    except ApiError as error:
-        if error.status != 404:
-            raise
+    if not token:
+        sys.exit("admin cannot log in with ADMIN_PASSWORD. It only applies while admin still has the factory password.")
     return token
 
 
@@ -94,16 +78,16 @@ def seed_demo(token):
     if call("GET", "/api/specialties", token=token):
         print("demo data: the clinic already has data, nothing loaded")
         return
-    if len(DEMO_PASSWORD) < 4:
-        sys.exit("DEMO_DATA=true needs DEMO_PATIENT_PASSWORD (at least 4 characters).")
+    if len(DEMO_PASSWORD) < 8:
+        sys.exit("DEMO_DATA=true needs DEMO_PATIENT_PASSWORD (at least 8 characters).")
 
     post = lambda path, body: call("POST", path, body, token)
     specialties = {n: post("/api/specialties", {"name": n}) for n in ["Odontología general", "Ortodoncia", "Endodoncia", "Odontopediatría"]}
     offices = [post("/api/offices", {"name": n}) for n in ["Consultorio 1", "Consultorio 2"]]
     dentist_rows = [
         ("Lucía", "Fernández", "MP-48213", ["Odontología general"], offices[0]),
-        ("Martín", "Gómez", "MP-51782", ["Ortodoncia", "Odontología general"], offices[1]),
-        ("Carolina", "Benítez", "MP-39045", ["Endodoncia"], offices[0]),
+        ("Martín", "Gómez", "MP-51782", ["Ortodoncia", "Odontología general"], offices[0]),
+        ("Carolina", "Benítez", "MP-39045", ["Endodoncia"], offices[1]),
         ("Santiago", "Ruiz", "MP-60317", ["Odontopediatría"], offices[1]),
     ]
     dentists = []
@@ -115,6 +99,7 @@ def seed_demo(token):
         )
         dentists.append((d, office))
 
+    # Dentists 0 and 1 take turns in office 1, dentists 2 and 3 in office 2: their shifts never share a room.
     weekdays = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"]
     for index, (dentist, office) in enumerate(dentists):
         morning = index % 2 == 0
@@ -155,11 +140,16 @@ def seed_demo(token):
 
     def appointment(patient, di, day, hour, status, reason, minute=0, cancel_reason=None):
         dentist, office = dentists[di]
-        body = {"startAt": clinic_to_utc(day, hour, minute), "endAt": clinic_to_utc(day, hour, minute + 30), "status": status, "reason": reason,
+        body = {"startAt": clinic_to_utc(day, hour, minute), "endAt": clinic_to_utc(day, hour, minute + 30), "status": "BOOKED", "reason": reason,
                 "patient": {"id": patient["id"]}, "dentist": {"id": dentist["id"]}, "office": {"id": office["id"]}}
-        if cancel_reason:
-            body["cancelReason"] = cancel_reason
-        post("/api/appointments", body)
+        created = post("/api/appointments", body)
+        # A new appointment is always BOOKED: reach the other states the way the clinic would.
+        steps = {"BOOKED": [], "CONFIRMED": ["CONFIRMED"], "COMPLETED": ["CONFIRMED", "COMPLETED"], "CANCELLED": ["CANCELLED"]}[status]
+        for step in steps:
+            change = {"id": created["id"], "status": step}
+            if step == "CANCELLED":
+                change["cancelReason"] = cancel_reason
+            call("PATCH", f"/api/appointments/{created['id']}", change, token)
 
     # Slots of the first dentist (morning on days 0, 2, 4) and the second (afternoon on days 0, 2, 4), within their schedules.
     appointment(patients[0], 0, workday(0), 9, "CONFIRMED", "Limpieza")
@@ -180,7 +170,7 @@ def seed_demo(token):
 
 def main():
     wait_for_api()
-    token = secure_default_accounts()
+    token = admin_login()
     if DEMO_DATA:
         seed_demo(token)
     else:

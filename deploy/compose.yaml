@@ -36,6 +36,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?run deploy/init-env.sh first}
       SPRING_LIQUIBASE_URL: jdbc:postgresql://db:5432/dentalturnos
       JHIPSTER_SECURITY_AUTHENTICATION_JWT_BASE64_SECRET: ${JWT_BASE64_SECRET:?run deploy/init-env.sh first}
+      # Replaces the factory admin password before the API starts listening (12 characters or more).
+      APPLICATION_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?run deploy/init-env.sh first}
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
     healthcheck:
@@ -60,8 +62,8 @@ services:
       timeout: 3s
       retries: 10
 
-  # Runs once after the API is healthy, then exits: replaces the default admin password and,
-  # when DEMO_DATA=true, loads believable clinic data. Safe to run again.
+  # Runs once after the API is healthy, then exits: when DEMO_DATA=true it loads believable
+  # clinic data. Safe to run again.
   bootstrap:
     image: python:3.14-alpine
     depends_on:
